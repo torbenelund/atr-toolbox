@@ -1,0 +1,14 @@
+function W = atr_grappa_weights(src, targ, method)
+%ATR_GRAPPA_WEIGHTS GRAPPA weights: retroMoCoBox's pinv(src) * targ, or the normal equations in double.
+%   W = atr_grappa_weights(src, targ, 'normal') solves (src' src) W = src' targ: about 18x faster than pinv at 0.6 mm
+%   (src 6460 x 384, condition number about 200), weights within about 1e-11, images within about 1e-6 of the
+%   pinv reconstruction (single-precision output). 'pinv' is retroMoCoBox's original solver.
+switch method
+    case 'pinv'
+        W = pinv(src) * targ;
+    case 'normal'
+        W = (src' * src) \ (src' * targ);
+    otherwise
+        error('atr:grappa', 'Unknown solver %s.', method);
+end
+end

@@ -1,0 +1,19 @@
+function out = atr_tukeyfilt3d(data, kc, w, isRadial)
+%ATR_TUKEYFILT3D retroMoCoBox's tukeyfilt3d with the window kept between calls (same result).
+%   tukeyfilt3d builds its window on every call (for the radial window: ndgrid and sqrt over the whole volume, about
+%   0.1 s at 0.6 mm, called four times per coil). Here the window is built once per size and parameters, with the
+%   same operations, and applied as tukeyfilt3d does.
+%
+%   See also tukeyfilt3d.
+
+persistent key window
+sz = size(data);
+newKey = [sz(1:3), kc, w, isRadial];
+if isempty(key) || ~isequal(key, newKey)
+    window = tukeyfilt3d(ones(sz(1:3)), kc, w, isRadial);   % the window itself (ones .* Wxyz = Wxyz)
+    key = newKey;
+end
+Wsz = sz;
+Wsz(1:3) = 1;
+out = repmat(window, Wsz) .* data;
+end

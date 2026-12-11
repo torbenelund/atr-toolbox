@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+message: "If you use this toolbox, please cite the archived release below and the paper(s) whose method you use."
+title: "atr-toolbox: MP2RAGE R1 mapping with the arctan-ratio contrast, B1+ correction and eta(R1)"
+type: software
+version: 1.0.0
+license: MIT
+authors:
+  - family-names: Lund
+    given-names: Torben Ellegaard
+    orcid: "https://orcid.org/0000-0002-9002-4676"
+    affiliation: "Center of Functionally Integrative Neuroscience (CFIN), Aarhus University, Denmark"
+  - family-names: Sangill
+    given-names: Ryan
+    orcid: "https://orcid.org/0000-0002-0307-1336"
+    affiliation: "Center of Functionally Integrative Neuroscience (CFIN), Aarhus University, Denmark"
+  - family-names: Vinding
+    given-names: Mads Sloth
+    orcid: "https://orcid.org/0000-0002-0149-583X"
+    affiliation: "Center of Functionally Integrative Neuroscience (CFIN), Aarhus University, Denmark"
+keywords:
+  - MP2RAGE
+  - R1 mapping
+  - T1 mapping
+  - arctan-ratio contrast
+  - B1+ correction
+  - Sa2RAGE
+  - inversion efficiency
+  - magnetisation transfer
+  - MATLAB
+references:
+  - type: article
+    title: "The arctan-ratio contrast: MP2RAGE R1 mapping without R1-nulling"
+    authors:
+      - family-names: Lund
+        given-names: Torben Ellegaard
+      - family-names: Sangill
+        given-names: Ryan
+      - family-names: Vinding
+        given-names: Mads Sloth
+    year: 2026
+  - type: article
+    title: "Lumping magnetisation transfer into the MP2RAGE inversion efficiency yields consistent R1 across protocols and resolutions"
+    authors:
+      - family-names: Lund
+        given-names: Torben Ellegaard
+      - family-names: Sangill
+        given-names: Ryan
+      - family-names: Vinding
+        given-names: Mads Sloth
+    year: 2026

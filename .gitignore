@@ -1,0 +1,5 @@
+# compiled MEX files: only the Apple-Silicon Metal ones are shipped (metal/build_metal rebuilds them)
+*.mex*
+!metal/*.mexmaca64
+# macOS
+.DS_Store

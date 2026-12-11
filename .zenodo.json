@@ -1,0 +1,36 @@
+{
+  "title": "atr-toolbox: MP2RAGE R1 mapping with the arctan-ratio contrast, B1+ correction and eta(R1)",
+  "upload_type": "software",
+  "description": "MATLAB toolbox for R1 mapping with MP2RAGE: the arctan-ratio contrast (ATR), UNI and weighted 2D look-ups, B1+ correction with a Sa2RAGE map, the tissue-dependent inversion efficiency eta(R1), SPM segmentation of the R1 map, noise-matched NLM filtering, BIDS input and derivatives, and an optional complex reconstruction with a patched retroMoCoBox (GPL-3 part in recon_patch/).",
+  "creators": [
+    {
+      "name": "Lund, Torben Ellegaard",
+      "orcid": "0000-0002-9002-4676",
+      "affiliation": "Center of Functionally Integrative Neuroscience (CFIN), Aarhus University, Denmark"
+    },
+    {
+      "name": "Sangill, Ryan",
+      "orcid": "0000-0002-0307-1336",
+      "affiliation": "Center of Functionally Integrative Neuroscience (CFIN), Aarhus University, Denmark"
+    },
+    {
+      "name": "Vinding, Mads Sloth",
+      "orcid": "0000-0002-0149-583X",
+      "affiliation": "Center of Functionally Integrative Neuroscience (CFIN), Aarhus University, Denmark"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "MP2RAGE",
+    "R1 mapping",
+    "T1 mapping",
+    "arctan-ratio contrast",
+    "B1+ correction",
+    "Sa2RAGE",
+    "inversion efficiency",
+    "magnetisation transfer",
+    "MATLAB"
+  ],
+  "notes": "The folder recon_patch/ contains modified files of retroMoCoBox (D. Gallichan) and is licensed under GPL-3."
+}
