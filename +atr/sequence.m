@@ -19,6 +19,9 @@ function seq = sequence(source, opts)
 %
 %   See also atr.signal, atr.lut.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     source
     opts.PartialFourier double = []       % override the partial-Fourier factor of the partition direction

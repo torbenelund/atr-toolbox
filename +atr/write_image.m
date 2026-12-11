@@ -9,6 +9,9 @@ function write_image(file, img, ref, opts)
 %
 %   See also atr.read_image.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     file (1, :) char
     img {mustBeNumeric}

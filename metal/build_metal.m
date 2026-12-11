@@ -7,6 +7,9 @@ function build_metal()
 %
 %   See also atr.nlm_filter, atr.recon_mp2rage, atr_setup.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 % --- Objective-C++ with ARC, linked against Metal and Foundation ---
 d     = fileparts(mfilename('fullpath'));
 flags = {'-R2018a', 'CXXFLAGS=$CXXFLAGS -x objective-c++ -fobjc-arc -O3', ...

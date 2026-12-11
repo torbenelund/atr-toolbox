@@ -19,6 +19,9 @@ function [kappa, sdWM, kappas] = nlm_match(R, c1, c2, targetSD, opts)
 %
 %   See also atr.nlm_filter.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     R (:, :, :) {mustBeNumeric}
     c1 (:, :, :) {mustBeNumeric}

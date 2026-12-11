@@ -9,6 +9,9 @@ function atr_setup(opts)
 %
 %   See also atr.version.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     opts.SPM (1, :) char = ''
 end

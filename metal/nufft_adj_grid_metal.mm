@@ -18,6 +18,9 @@
  * tim = [t_in t_gpu t_out t_total] seconds.
  *
  * Build: build_metal.m
+ *
+ * Torben Ellegaard Lund
+ * Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
  */
 #include "gm_common.h"
 #include <math.h>

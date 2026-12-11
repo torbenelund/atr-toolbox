@@ -15,6 +15,9 @@
  * R, S 3-D, same size, double or single; out single. tim = [t_in t_gpu t_out t_total] seconds.
  *
  * Build: metal/build_metal.m; used by atr.nlm_filter(..., 'Backend', 'metal')
+ *
+ * Torben Ellegaard Lund
+ * Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
  */
 #include "gm_common.h"
 

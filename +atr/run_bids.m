@@ -32,6 +32,9 @@ function run_bids(root, opts)
 %
 %   See also atr.bids, atr.r1map, atr.sa2rage_b1, atr.b1_to_target, atr.segment_r1, atr.nlm_match.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     root (1, :) char
     opts.Subjects cell            = {}

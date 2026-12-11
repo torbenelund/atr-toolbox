@@ -14,6 +14,9 @@ function L = lut(S, R1)
 %
 %   See also atr.signal, atr.lookup.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     S (:, 2) double
     R1 (:, 1) double

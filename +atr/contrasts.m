@@ -17,6 +17,9 @@ function [uni, dsr, atrValue] = contrasts(I1, I2, opts)
 %
 %   See also atr.lut, atr.lookup.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     I1 {mustBeNumeric}
     I2 {mustBeNumeric}

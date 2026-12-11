@@ -9,6 +9,9 @@ function head = head_mask(I1, I2, opts)
 %
 %   See also atr.r1map.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     I1 {mustBeNumeric}
     I2 {mustBeNumeric}

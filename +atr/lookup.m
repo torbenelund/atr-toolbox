@@ -31,6 +31,9 @@ function [R1, eta, outOfRange] = lookup(c, seq, opts)
 %
 %   See also atr.contrasts, atr.lut, atr.eta_line, atr.r1map.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     c (1, 1) struct
     seq (1, 1) struct

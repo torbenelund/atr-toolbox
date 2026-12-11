@@ -44,6 +44,9 @@ function [anchors, line, scan] = calibrate_eta(series, opts)
 %
 %   See also atr.eta_line, atr.lookup, atr.segment_r1.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     series struct
     opts.EtaGrid (1, :) double      = 0.70 + (0:12) * 0.025

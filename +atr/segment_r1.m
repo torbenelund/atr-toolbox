@@ -21,6 +21,9 @@ function files = segment_r1(r1File, outDir, opts)
 %
 %   See also atr.lookup, atr.read_image.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     r1File (1, :) char
     outDir (1, :) char

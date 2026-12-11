@@ -17,6 +17,9 @@ function line = eta_line(varargin)
 %
 %   See also atr.lookup, atr.r1map.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 % --- calibrated default: anchors of the pooled line of the companion paper (config eta_line.json, pooled) ---
 p = inputParser;
 p.addParameter('Anchors', {});

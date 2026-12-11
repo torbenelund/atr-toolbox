@@ -3,6 +3,10 @@ function atr_save_complex(ims, ref, outDir, tag, voxdim)
 % w_c the low-res INV2 of coil c (same weights for INV1 and INV2);
 % ref = sum_c |w_c|^2. Writes I = ims ./ sqrt(ref) as float32 Re/Im NIfTI
 % (empty header like sn.m; affine is set afterwards from the raw header).
+
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. GPL-3 (part of recon_patch), see recon_patch/LICENSE.
+
 if ~exist(outDir,'dir'), mkdir(outDir); end
 I     = bsxfun(@rdivide, ims, sqrt(ref));
 names = {'inv-1','inv-2'};

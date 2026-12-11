@@ -22,6 +22,9 @@ function series = bids(root, opts)
 %
 %   See also atr.run_bids, atr.r1map, atr.sequence.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     root (1, :) char
     opts.Subjects cell = {}

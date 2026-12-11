@@ -12,6 +12,9 @@ function S = signal(seq, R1, opts)
 %
 %   See also atr.sequence, atr.contrasts, atr.lut.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     seq (1, 1) struct
     R1 {mustBeNumeric}

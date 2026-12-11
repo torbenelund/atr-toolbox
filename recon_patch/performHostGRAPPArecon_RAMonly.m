@@ -1,6 +1,7 @@
 % ATR PATCHED COPY of retroMoCoBox 1.0.2dev fatnavtools/performHostGRAPPArecon_RAMonly.m
 % Changes: the 'ATR PATCH (threads)' block before the slice loop (optional thread-based pool) and the 'ATR PATCH
 % (solver)' choice of how the GRAPPA weights are solved (atr_grappa_weights).
+% Modified by Torben Ellegaard Lund, 2026 (GPL-3, see recon_patch/LICENSE); original by Daniel Gallichan.
 function [grappaRecon_1DFFT, mOutGRAPPA] = performHostGRAPPArecon_RAMonly(twix_obj, counterStruct, nSliceNeighbours, combinePars, lambda)
 %
 % function [grappaRecon_1DFFT, mOutGRAPPA] = performHostGRAPPArecon_RAMonly(twix_obj, counterStruct, nSliceNeighbours, combinePars, lambda)

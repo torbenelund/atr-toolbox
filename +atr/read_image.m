@@ -10,6 +10,9 @@ function [img, info] = read_image(file, opts)
 %
 %   See also atr.write_image.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     file
     opts.Class (1, :) char {mustBeMember(opts.Class, {'double', 'single'})} = 'double'

@@ -6,6 +6,9 @@ function out = atr_tukeyfilt3d(data, kc, w, isRadial)
 %
 %   See also tukeyfilt3d.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. GPL-3 (part of recon_patch), see recon_patch/LICENSE.
+
 persistent key window
 sz     = size(data);
 newKey = [sz(1:3), kc, w, isRadial];

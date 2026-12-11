@@ -35,6 +35,9 @@ function files = recon_mp2rage(rawFile, outPrefix, opts)
 %
 %   See also atr.bids, atr.run_bids.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     rawFile (1, :) char
     outPrefix (1, :) char

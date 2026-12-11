@@ -36,8 +36,15 @@ and tables are in separate repositories and use a fixed release of this toolbox.
 
 ```matlab
 addpath('/path/to/atr-toolbox');
-atr_setup('SPM', '/path/to/spm25');   % 'SPM' is optional
+atr_setup();                          % without SPM
+atr_setup('SPM', '/path/to/spm25');   % or with SPM
 ```
+
+`atr_setup` adds the toolbox and its `metal/` folder to the path and checks the MATLAB release and toolboxes; run it
+in every session, with or without SPM. Without SPM everything works except the functions that use it:
+`atr.b1_to_target` (B1+ coregistration), `atr.segment_r1` (segmentation), the steps of `atr.run_bids` that call
+these two, and `spm_jsonread`/`spm_jsonwrite` in the sidecar example below; the first two stop with a message to
+run `atr_setup('SPM', folder)`. `atr.recon_mp2rage` takes the SPM folder as an option of its own.
 
 ## Quick start
 
@@ -254,6 +261,12 @@ If you use the toolbox, please cite the paper(s) whose method you use, and the a
   consistent R1 across protocols and resolutions.
   arXiv (to be added).
 * atr-toolbox, version (to be added), Zenodo, DOI (to be added).
+
+## Acknowledgements
+
+As described in the papers, the code was developed with the assistance of Claude Code (Anthropic; Claude Opus 5.5),
+following the Frame–Explore–Refine–Commit (FERC) framework. The author defined the methods, reviewed and validated
+all code against the published results, and takes full responsibility for it.
 
 ## Licence
 

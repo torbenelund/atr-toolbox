@@ -17,6 +17,9 @@ function [B1, valid, coreg] = b1_to_target(targetMag, b1Mag, b1Map, b1Head, opts
 %
 %   See also atr.sa2rage_b1, atr.lookup.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     targetMag (1, :) char
     b1Mag (1, :) char

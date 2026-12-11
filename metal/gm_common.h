@@ -5,6 +5,9 @@
  * from source strings (newLibraryWithSource: needs no offline Metal
  * toolchain), persistent shared-storage buffers that grow on demand
  * (unified memory: CPU writes, GPU reads, no blit).
+ *
+ * Torben Ellegaard Lund
+ * Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
  */
 #pragma once
 #import <Foundation/Foundation.h>

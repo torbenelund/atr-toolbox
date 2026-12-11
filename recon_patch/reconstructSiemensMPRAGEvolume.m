@@ -3,6 +3,7 @@
 % saving the per-line motion transforms (complex/atr_kspace_motion.mat); 'ATR PATCH (speed)' in the serial 'lowres'
 % combination (cached Tukey window, low-resolution weights reused for UNI; same result); and an 'ATR PATCH (Metal)' option
 % (getappdata(groot, 'atrUseMetal'), set by atr.recon_mp2rage) that runs the gridding of the motion-correcting NUFFT on the Apple GPU (serial branch).
+% Modified by Torben Ellegaard Lund, 2026 (GPL-3, see recon_patch/LICENSE); original by Daniel Gallichan.
 function timingReport = reconstructSiemensMPRAGEvolume(twix_obj,reconPars)
 % function timingReport = reconstructSiemensMPRAGEvolume(twix_obj,reconPars)
 % 

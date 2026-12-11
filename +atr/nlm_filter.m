@@ -21,6 +21,9 @@ function [F, noise] = nlm_filter(R, c1, c2, opts)
 %
 %   See also atr.nlm_match, atr.segment_r1.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     R (:, :, :) {mustBeNumeric}
     c1 (:, :, :) {mustBeNumeric}

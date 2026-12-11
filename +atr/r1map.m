@@ -30,6 +30,9 @@ function files = r1map(inv1, inv2, sidecar, outPrefix, opts)
 %
 %   See also atr.lookup, atr.run_bids, atr.b1_to_target.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     inv1
     inv2

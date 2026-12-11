@@ -9,6 +9,9 @@ function x = atr_nufft_adj_metal(X, st)
 %
 %   See also nufft_adj_grid_metal, build_metal.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. GPL-3 (part of recon_patch), see recon_patch/LICENSE.
+
 if ischar(X)
     assert(strcmp(X, 'init') && numel(st.Nd) == 3, 'atr:nufft_metal', 'Usage: atr_nufft_adj_metal(''init'', st), 3D.');
     Kd = double(st.Kd(:)');

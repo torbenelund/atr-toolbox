@@ -19,6 +19,9 @@ function [B1, head, curve] = sa2rage_b1(I1, I2, seq, opts)
 %
 %   See also atr.b1_to_target, atr.signal.
 
+% Torben Ellegaard Lund
+% Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
+
 arguments
     I1 {mustBeNumeric}
     I2 {mustBeNumeric}
