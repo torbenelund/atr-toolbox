@@ -106,7 +106,7 @@ atr.r1map({'sub-01_inv-1_part-real_MP2RAGE.nii.gz', 'sub-01_inv-1_part-imag_MP2R
 Images reconstructed from the raw (twix) data with `atr.recon_mp2rage` come with sidecars that hold all the sequence
 parameters; there the inv-1 sidecar, e.g. `'sub-01_inv-1_MP2RAGE.json'`, can take the place of `seq`.
 
-### B1+ correction with a Sa2RAGE and the eta(R1) line
+### B1+ correction with a Sa2RAGE
 
 A Sa2RAGE (scanner magnitude and UNI images, sequence parameters as above) gives a relative B1+ map, which SPM
 coregisters to the MP2RAGE series. SPM reads no `.nii.gz`, so the coregistration inputs are written as `.nii`:
@@ -123,26 +123,38 @@ atr.write_image('out/sa2rage_B1.nii', single(B1), infoB1);
 atr.write_image('out/sa2rage_head.nii', single(headB1), infoB1);
 atr.write_image('out/sa2rage_inv2.nii', single(S2), infoB1);
 
-% onto the grid of the MP2RAGE series (rigid, SPM), then R1 with B1+ and eta(R1)
+% onto the grid of the MP2RAGE series (rigid, SPM), then R1 with B1+
 [I2, info] = atr.read_image('sub-01_inv-2_part-mag_MP2RAGE.nii.gz');
 atr.write_image('out/mp2rage_inv2.nii', single(I2), info);
 [B1, valid] = atr.b1_to_target('out/mp2rage_inv2.nii', 'out/sa2rage_inv2.nii', ...
                                'out/sa2rage_B1.nii', 'out/sa2rage_head.nii');
 atr.write_image('out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', single(B1 .* valid), info);
 atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', seq, 'out/sub-01', ...
-    'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', ...
-    'Eta', atr.eta_line());
+    'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz');
 ```
 
-This adds `out/sub-01_desc-ATR1DEtaR1_R1map.nii.gz` and the eta used per voxel, `..._desc-ATR1DEtaR1_eta.nii.gz`.
-Voxels without a valid B1+ (0 in the map) use B1+ = 1.
+This adds `out/sub-01_desc-ATR1DB1c_R1map.nii.gz` (B1+ corrected, inversion efficiency 0.96). Voxels without a valid
+B1+ (0 in the map) use B1+ = 1.
 
 ### The eta(R1) line
 
 `atr.eta_line()` returns the line calibrated in the companion paper: eta = 1.020 - 0.202 R1 between R1 = 0.05 and
 2 s^-1, constant outside, pooled over three subjects. It holds for that set-up: 3 T, the adiabatic inversion pulse
 and readout of the Siemens MP2RAGE product sequence. With another inversion pulse, field strength or amount of
-magnetisation transfer in the readout, give your own line, by its values at two R1 values or by its coefficients:
+magnetisation transfer in the readout, give your own line (below).
+
+With `'Eta'`, R1 and eta are solved together in every voxel, with or without a B1+ map:
+
+```matlab
+atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', seq, 'out/sub-01', ...
+    'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', ...
+    'Eta', atr.eta_line());
+```
+
+This writes `out/sub-01_desc-ATR1DEtaR1_R1map.nii.gz` and the eta used per voxel, `..._desc-ATR1DEtaR1_eta.nii.gz`
+(without `'B1'`: `desc-ATR1DEtaR1noB1`).
+
+An own line is given by its values at two R1 values or by its coefficients:
 
 ```matlab
 line = atr.eta_line('Anchors', {[0.3 1.1], [0.96 0.80]});     % eta 0.96 at R1 = 0.3 s^-1, 0.80 at 1.1 s^-1
