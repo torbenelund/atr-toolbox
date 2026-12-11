@@ -34,18 +34,18 @@ function [R1, eta, outOfRange] = lookup(c, seq, opts)
 arguments
     c (1, 1) struct
     seq (1, 1) struct
-    opts.Method cell = {'ATR1D'}
-    opts.B1 = []
-    opts.Eta = 0.96
-    opts.R1Grid (:, 1) double = (0.02:0.0005:5)'
-    opts.B1Grid (1, :) double = 0.4:0.02:1.6
+    opts.Method cell           = {'ATR1D'}
+    opts.B1                    = []
+    opts.Eta                   = 0.96
+    opts.R1Grid (:, 1) double  = (0.02:0.0005:5)'
+    opts.B1Grid (1, :) double  = 0.4:0.02:1.6
     opts.EtaGrid (1, :) double = 0.70:0.025:1.00
     opts.Weights (1, 1) struct = struct('UNIw2D', [100 1], 'DSRw2D', [1 100])
 end
 
 % --- voxel contrasts as columns (missing ones only matter for the methods that need them) ---
 given = intersect({'uni', 'dsr', 'atr'}, fieldnames(c));     % c may hold only the contrasts it needs (e.g. atr)
-nVox = numel(c.(given{1}));
+nVox  = numel(c.(given{1}));
 for f = {'uni', 'dsr', 'atr'}
     if isfield(c, f{1})
         c.(f{1}) = double(c.(f{1})(:));
@@ -68,7 +68,7 @@ if isnumeric(opts.Eta)
     eta = repmat(opts.Eta, nVox, numel(opts.Method));
     if ~useB1
         % one table at B1+ = 1
-        L = atr.lut(atr.signal(seq, opts.R1Grid, 'Eta', opts.Eta), opts.R1Grid);
+        L                = atr.lut(atr.signal(seq, opts.R1Grid, 'Eta', opts.Eta), opts.R1Grid);
         [R1, outOfRange] = apply_all(c, (1:nVox)', L, opts);
     else
         % tables on the B1+ grid, linear in B1+
@@ -78,44 +78,44 @@ if isnumeric(opts.Eta)
 end
 
 % --- eta(R1): R1 on the eta grid (with B1+ if given), stored in single precision as in the published maps ---
-line = opts.Eta;
-nEta = numel(opts.EtaGrid);
+line     = opts.Eta;
+nEta     = numel(opts.EtaGrid);
 nMethods = numel(opts.Method);
-Rall = zeros(nVox, nMethods, nEta, 'single');
+Rall     = zeros(nVox, nMethods, nEta, 'single');
 for ie = 1:nEta
     if useB1
         Rall(:, :, ie) = single(lookup_b1(c, seq, opts.EtaGrid(ie), lower, weightUpper, opts));
     else
-        L = atr.lut(atr.signal(seq, opts.R1Grid, 'Eta', opts.EtaGrid(ie)), opts.R1Grid);
+        L              = atr.lut(atr.signal(seq, opts.R1Grid, 'Eta', opts.EtaGrid(ie)), opts.R1Grid);
         Rall(:, :, ie) = single(apply_all(c, (1:nVox)', L, opts));
     end
 end
 
 % --- per method: where does line(R1(eta)) - eta cross zero? ---
-R1 = zeros(nVox, nMethods);
+R1  = zeros(nVox, nMethods);
 eta = zeros(nVox, nMethods);
 for m = 1:nMethods
     Rm = double(squeeze(Rall(:, m, :)));
     if nVox == 1
         Rm = Rm(:)';                                 % squeeze of a single voxel gives a column
     end
-    g = line.eta(Rm) - opts.EtaGrid;                  % falls with eta: one crossing
+    g        = line.eta(Rm) - opts.EtaGrid;                  % falls with eta: one crossing
     positive = g > 0;
 
     % bracketing grid points k, k + 1 and the linear crossing t in [0, 1]
-    k = min(max(sum(positive, 2), 1), nEta - 1);
-    ii = sub2ind(size(g), (1:nVox)', k);
-    jj = sub2ind(size(g), (1:nVox)', k + 1);
-    t = g(ii) ./ (g(ii) - g(jj));
+    k               = min(max(sum(positive, 2), 1), nEta - 1);
+    ii              = sub2ind(size(g), (1:nVox)', k);
+    jj              = sub2ind(size(g), (1:nVox)', k + 1);
+    t               = g(ii) ./ (g(ii) - g(jj));
     t(~isfinite(t)) = 0;
-    t = min(max(t, 0), 1);
+    t               = min(max(t, 0), 1);
 
     % no crossing inside the grid: take the end that the line points to
-    t(all(positive, 2)) = 1;
+    t(all(positive, 2))  = 1;
     t(~any(positive, 2)) = 0;
 
     % R1 and eta at the crossing
-    R1(:, m) = (1 - t) .* Rm(ii) + t .* Rm(jj);
+    R1(:, m)  = (1 - t) .* Rm(ii) + t .* Rm(jj);
     eta(:, m) = opts.EtaGrid(k)' + t * (opts.EtaGrid(2) - opts.EtaGrid(1));
 end
 end
@@ -123,7 +123,7 @@ end
 function R = lookup_b1(c, seq, etaValue, lower, weightUpper, opts)
 % Look-ups with flip angles scaled by B1+: each voxel uses the tables of its two neighbouring B1+ grid points.
 nVox = numel(c.uni);
-R = zeros(nVox, numel(opts.Method));
+R    = zeros(nVox, numel(opts.Method));
 for kk = 1:numel(opts.B1Grid)
     % voxels that use table kk: as the lower table (weight 1 - w) or as the upper table (weight w)
     sel = [find(lower == kk); find(lower == kk - 1)];
@@ -133,22 +133,22 @@ for kk = 1:numel(opts.B1Grid)
     wk = [1 - weightUpper(lower == kk); weightUpper(lower == kk - 1)];
 
     % table at this B1+ and the weighted contribution
-    L = atr.lut(atr.signal(seq, opts.R1Grid, 'B1', opts.B1Grid(kk), 'Eta', etaValue), opts.R1Grid);
+    L         = atr.lut(atr.signal(seq, opts.R1Grid, 'B1', opts.B1Grid(kk), 'Eta', etaValue), opts.R1Grid);
     R(sel, :) = R(sel, :) + wk .* apply_all(c, sel, L, opts);
 end
 end
 
 function [lower, weightUpper] = b1_bins(b, B1Grid)
 % Lower grid index and linear weight of the upper grid point for each B1+ (clipped to the grid).
-b = min(max(b, B1Grid(1)), B1Grid(end));
-step = B1Grid(2) - B1Grid(1);
-lower = min(floor((b - B1Grid(1)) / step) + 1, numel(B1Grid) - 1);
+b           = min(max(b, B1Grid(1)), B1Grid(end));
+step        = B1Grid(2) - B1Grid(1);
+lower       = min(floor((b - B1Grid(1)) / step) + 1, numel(B1Grid) - 1);
 weightUpper = (b - B1Grid(lower)') / step;
 end
 
 function [R, outOfRange] = apply_all(c, sel, L, opts)
 % All requested look-ups of the voxels sel with one table.
-R = zeros(numel(sel), numel(opts.Method));
+R          = zeros(numel(sel), numel(opts.Method));
 outOfRange = [];
 for m = 1:numel(opts.Method)
     switch opts.Method{m}
@@ -172,31 +172,31 @@ end
 function R1 = apply_weighted_2d(uni, dsr, L, weights)
 % Weighted 2D: R1 of the nearest (UNI, DSR) table point, distances scaled by weights / norm(weights).
 scale = weights / norm(weights);
-R1 = L.R1Vector(knnsearch([L.UNI L.DSR] .* scale, [uni(:) dsr(:)] .* scale));
+R1    = L.R1Vector(knnsearch([L.UNI L.DSR] .* scale, [uni(:) dsr(:)] .* scale));
 end
 
 function [R1, outOfRange] = apply_atr(atrValue, L)
 % ATR 1D: circular look-up on the valid segment.
 lutATR = L.ATRUnwrapped(L.ATRValid);
-lutR1 = L.R1Vector(L.ATRValid);
+lutR1  = L.R1Vector(L.ATRValid);
 if lutATR(end) < lutATR(1)
     % make the segment increasing for interp1
     lutATR = flipud(lutATR);
-    lutR1 = flipud(lutR1);
+    lutR1  = flipud(lutR1);
 end
 
 % move each ATR value into the period of the table (ATR is an angle / 2 pi)
 lo = lutATR(1);
 hi = lutATR(end);
-a = lo + mod(double(atrValue) - lo, 1);
+a  = lo + mod(double(atrValue) - lo, 1);
 
 % values in the gap not covered by the table go to the nearer end (split at the middle of the gap)
 gapMiddle = hi + (1 - (hi - lo)) / 2;
 a(a > gapMiddle) = a(a > gapMiddle) - 1;
 outOfRange = a < lo | a > hi;
-a = min(max(a, lo), hi);
+a          = min(max(a, lo), hi);
 
 % linear interpolation; NaN stays NaN
-R1 = interp1(lutATR, lutR1, a, 'linear');
+R1                  = interp1(lutATR, lutR1, a, 'linear');
 R1(isnan(atrValue)) = NaN;
 end

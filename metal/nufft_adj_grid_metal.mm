@@ -36,20 +36,20 @@ static const char *src =
 "  float2 f = float2(x.x * s.x + x.y * s.y, x.y * s.x - x.x * s.y);   /* X * conj(ps) */\n"
 "  if (f.x == 0.0f && f.y == 0.0f) return;                           /* zero samples add nothing */\n"
 "  int ko1 = koff[m], ko2 = koff[p.M + m], ko3 = koff[2 * p.M + m];\n"
-"  int b1 = p.c1 + n0[m], b2 = p.c2 + n0[p.M + m], b3 = p.c3 + n0[2 * p.M + m];\n"
+"  int b1  = p.c1 + n0[m], b2 = p.c2 + n0[p.M + m], b3 = p.c3 + n0[2 * p.M + m];\n"
 "  for (int j3 = 0; j3 < p.J3; j3++) {\n"
-"    float2 c = h3[b3 - j3 * p.L3];\n"
+"    float2 c  = h3[b3 - j3 * p.L3];\n"
 "    float2 v3 = float2(c.x * f.x + c.y * f.y, c.x * f.y - c.y * f.x);\n"
-"    int k3 = ko3 + j3; k3 -= p.K3 * (int)floor((float)k3 / (float)p.K3);\n"
+"    int k3    = ko3 + j3; k3 -= p.K3 * (int)floor((float)k3 / (float)p.K3);\n"
 "    for (int j2 = 0; j2 < p.J2; j2++) {\n"
-"      float2 d = h2[b2 - j2 * p.L2];\n"
+"      float2 d  = h2[b2 - j2 * p.L2];\n"
 "      float2 v2 = float2(d.x * v3.x + d.y * v3.y, d.x * v3.y - d.y * v3.x);\n"
-"      int k2 = ko2 + j2; k2 -= p.K2 * (int)floor((float)k2 / (float)p.K2);\n"
+"      int k2    = ko2 + j2; k2 -= p.K2 * (int)floor((float)k2 / (float)p.K2);\n"
 "      uint base = (uint)((k3 * p.K2 + k2) * p.K1);\n"
 "      for (int j1 = 0; j1 < p.J1; j1++) {\n"
 "        float2 e = h1[b1 - j1 * p.L1];\n"
-"        int k1 = ko1 + j1; k1 -= p.K1 * (int)floor((float)k1 / (float)p.K1);\n"
-"        uint kk = 2u * (base + (uint)k1);\n"
+"        int k1   = ko1 + j1; k1 -= p.K1 * (int)floor((float)k1 / (float)p.K1);\n"
+"        uint kk  = 2u * (base + (uint)k1);\n"
 "        atomic_fetch_add_explicit(&out[kk],      e.x * v2.x + e.y * v2.y, memory_order_relaxed);\n"
 "        atomic_fetch_add_explicit(&out[kk + 1u], e.x * v2.y - e.y * v2.x, memory_order_relaxed);\n"
 "      }\n"
@@ -121,7 +121,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     double t1 = gm_now();
     struct { uint32_t M; int32_t J1, J2, J3, L1, L2, L3, K1, K2, K3, c1, c2, c3; } p =
         { (uint32_t)gM, gJ[0], gJ[1], gJ[2], gL[0], gL[1], gL[2], gKd[0], gKd[1], gKd[2], gC[0], gC[1], gC[2] };
-    id<MTLCommandBuffer> cb = [gm_queue commandBuffer];
+    id<MTLCommandBuffer> cb        = [gm_queue commandBuffer];
     id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
     [blit fillBuffer:bO.b range:NSMakeRange(0, gK * 2 * sizeof(float)) value:0];
     [blit endEncoding];

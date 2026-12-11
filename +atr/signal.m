@@ -15,22 +15,22 @@ function S = signal(seq, R1, opts)
 arguments
     seq (1, 1) struct
     R1 {mustBeNumeric}
-    opts.B1 = 1                % relative B1+: scalar, or one value per R1
+    opts.B1  = 1                % relative B1+: scalar, or one value per R1
     opts.Eta = 0.96            % inversion efficiency: scalar, or one value per R1
 end
 
 % --- inputs as columns; flip angles scaled by B1+ ---
-T1 = 1 ./ R1(:);
-eta = opts.Eta(:);
+T1      = 1 ./ R1(:);
+eta     = opts.Eta(:);
 nBefore = seq.nPart(1);
-nAfter = seq.nPart(2);
-nTotal = nBefore + nAfter;
-alpha = opts.B1(:) * seq.FA(:)' * pi / 180;          % 1 x 2, or numel(R1) x 2
+nAfter  = seq.nPart(2);
+nTotal  = nBefore + nAfter;
+alpha   = opts.B1(:) * seq.FA(:)' * pi / 180;          % 1 x 2, or numel(R1) x 2
 
 % --- relaxation over one echo spacing and over the three gaps of the cycle ---
-E1 = exp(-seq.ES ./ T1);
-TD = [seq.TI(1) - nBefore * seq.ES, seq.TI(2) - seq.TI(1) - nTotal * seq.ES, seq.TR - seq.TI(2) - nAfter * seq.ES];
-ETD = exp(-TD ./ T1);                               % numel(R1) x 3
+E1    = exp(-seq.ES ./ T1);
+TD    = [seq.TI(1) - nBefore * seq.ES, seq.TI(2) - seq.TI(1) - nTotal * seq.ES, seq.TR - seq.TI(2) - nAfter * seq.ES];
+ETD   = exp(-TD ./ T1);                               % numel(R1) x 3
 cosE1 = cos(alpha) .* E1;                           % numel(R1) x 2
 
 % --- steady-state Mz before the inversion: through both readout trains and gaps ---
@@ -44,7 +44,7 @@ MzSteadyState = numerator ./ (1 + eta .* (cosE1(:, 1) .* cosE1(:, 2)) .^ nTotal 
 % --- first image: inversion, recovery to the first train, pulses up to the k-space centre ---
 Mz = (-eta .* MzSteadyState .* ETD(:, 1) + (1 - ETD(:, 1))) .* cosE1(:, 1) .^ nBefore ...
     + (1 - E1) .* (1 - cosE1(:, 1) .^ nBefore) ./ (1 - cosE1(:, 1));
-S = zeros(numel(T1), 2);
+S       = zeros(numel(T1), 2);
 S(:, 1) = sin(alpha(:, 1)) .* Mz;
 
 % --- second image: rest of the first train, the gap, then the second train up to its centre ---

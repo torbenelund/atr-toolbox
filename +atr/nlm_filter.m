@@ -25,16 +25,16 @@ arguments
     R (:, :, :) {mustBeNumeric}
     c1 (:, :, :) {mustBeNumeric}
     c2 (:, :, :) {mustBeNumeric}
-    opts.Kappa (1, 1) double {mustBeNonnegative} = 1
-    opts.Head logical = true(0)
-    opts.H (1, 1) double = 0.15
+    opts.Kappa (1, 1) double {mustBeNonnegative}                    = 1
+    opts.Head logical                                               = true(0)
+    opts.H (1, 1) double                                            = 0.15
     opts.SearchRadius (1, 1) double {mustBeInteger, mustBePositive} = 2
-    opts.CoreThreshold (1, 1) double = 0.95
+    opts.CoreThreshold (1, 1) double                                = 0.95
     opts.Backend (1, :) char {mustBeMember(opts.Backend, {'cpu', 'metal'})} = 'cpu'
 end
 
 % --- voxels that are filtered and used as neighbours ---
-R = single(R);
+R    = single(R);
 head = opts.Head;
 if isempty(head)
     head = true(size(R));
@@ -43,16 +43,16 @@ use = head & isfinite(R);
 
 % --- noise map, linear in R1 between the GM and WM cores ---
 [S, sigma, R1ref] = noise_map(R, c1, c2, opts.CoreThreshold);
-noise = struct('sigma', sigma, 'R1ref', R1ref, 'S', S);
+noise             = struct('sigma', sigma, 'R1ref', R1ref, 'S', S);
 if opts.Kappa == 0
     F = R;                                             % kappa 0: no filtering
     return
 end
 
 % --- filter input: excluded voxels are 0 with a huge noise level ---
-Rf = R;
+Rf       = R;
 Rf(~use) = 0;
-Sk = single(opts.Kappa * S);
+Sk       = single(opts.Kappa * S);
 Sk(~use) = 1e3;
 
 % --- the filter on the CPU or the Apple GPU ---
@@ -66,14 +66,14 @@ end
 
 function out = nlm_cpu(R, S, h, searchRadius, mask)
 % Sigma-normalised NLM with centre weight 1 (CPU reference, single precision).
-sz = size(R);
-r = searchRadius + 1;
-Rp = padarray(R, [r r r], 'replicate');
-Sp = padarray(S, [r r r], 'replicate');
-Mp = padarray(single(mask), [r r r], 'replicate');
-box = ones(3, 3, 3, 'single') / 27;                    % patch 3^3
-num = R;                                               % centre weight 1
-den = ones(sz, 'single');
+sz    = size(R);
+r     = searchRadius + 1;
+Rp    = padarray(R, [r r r], 'replicate');
+Sp    = padarray(S, [r r r], 'replicate');
+Mp    = padarray(single(mask), [r r r], 'replicate');
+box   = ones(3, 3, 3, 'single') / 27;                    % patch 3^3
+num   = R;                                               % centre weight 1
+den   = ones(sz, 'single');
 inner = {r + 1:sz(1) + r, r + 1:sz(2) + r, r + 1:sz(3) + r};
 % --- one shift of the search window at a time ---
 for dz = -searchRadius:searchRadius
@@ -86,8 +86,8 @@ for dz = -searchRadius:searchRadius
             Ss = circshift(Sp, [-dx -dy -dz]);
             Ms = circshift(Mp, [-dx -dy -dz]);
             % patch distance, normalised by the noise of both voxels
-            D = convn((Rp - Rs) .^ 2 ./ (Sp .^ 2 + Ss .^ 2), box, 'same');
-            w = exp(-max(D(inner{:}) - 1, 0) / h ^ 2) .* Ms(inner{:});
+            D   = convn((Rp - Rs) .^ 2 ./ (Sp .^ 2 + Ss .^ 2), box, 'same');
+            w   = exp(-max(D(inner{:}) - 1, 0) / h ^ 2) .* Ms(inner{:});
             num = num + w .* Rs(inner{:});
             den = den + w;
         end
@@ -113,10 +113,10 @@ function sigma = first_difference_noise(R, mask)
 % Robust SD of the differences of neighbouring voxels in the mask (three axes), divided by sqrt(2).
 differences = [];
 for ax = 1:3
-    shift = [0 0 0];
-    shift(ax) = 1;
-    both = mask & circshift(mask, shift);
-    d = R - circshift(R, shift);
+    shift       = [0 0 0];
+    shift(ax)   = 1;
+    both        = mask & circshift(mask, shift);
+    d           = R - circshift(R, shift);
     differences = [differences; d(both)]; %#ok<AGROW> three axes
 end
 sigma = 1.4826 * median(abs(differences - median(differences))) / sqrt(2);

@@ -22,8 +22,8 @@ arguments
     b1Mag (1, :) char
     b1Map (1, :) char
     b1Head (1, :) char
-    opts.Sep (1, :) double = [8 4 2]
-    opts.Tol (1, 6) double = [0.01 0.01 0.01 0.001 0.001 0.001]
+    opts.Sep (1, :) double       = [8 4 2]
+    opts.Tol (1, 6) double       = [0.01 0.01 0.01 0.001 0.001 0.001]
     opts.Threshold (1, 1) double = 0.99
 end
 
@@ -35,20 +35,20 @@ end
 % --- rigid registration of the B1+ magnitude to the series' magnitude ---
 VG = spm_vol(targetMag);
 VF = spm_vol(b1Mag);
-x = spm_coreg(VG, VF, struct('cost_fun', 'nmi', 'sep', opts.Sep, 'tol', opts.Tol));
+x  = spm_coreg(VG, VF, struct('cost_fun', 'nmi', 'sep', opts.Sep, 'tol', opts.Tol));
 
 % --- voxel coordinates of every target voxel in the B1+ image ---
-toB1 = VF.mat \ spm_matrix(x(:)') * VG.mat;
+toB1      = VF.mat \ spm_matrix(x(:)') * VG.mat;
 [i, j, k] = ndgrid(1:VG.dim(1), 1:VG.dim(2), 1:VG.dim(3));
-c = toB1 * [i(:) j(:) k(:) ones(numel(i), 1)]';
+c         = toB1 * [i(:) j(:) k(:) ones(numel(i), 1)]';
 clear i j k
 
 % --- trilinear sampling of B1+ and of its head mask ---
-B1 = spm_sample_vol(spm_vol(b1Map), c(1, :), c(2, :), c(3, :), 1);
+B1          = spm_sample_vol(spm_vol(b1Map), c(1, :), c(2, :), c(3, :), 1);
 headSampled = spm_sample_vol(spm_vol(b1Head), c(1, :), c(2, :), c(3, :), 1);
 
 % --- valid where the B1+ head mask covers the voxel almost fully ---
 valid = reshape(headSampled(:) > opts.Threshold & B1(:) > 0, VG.dim);
-B1 = reshape(B1, VG.dim);
+B1    = reshape(B1, VG.dim);
 coreg = struct('coregParamsSpmMatrix', x(:)', 'cost', 'nmi', 'sep', opts.Sep, 'tol', opts.Tol);
 end

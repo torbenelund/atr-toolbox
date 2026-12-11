@@ -21,12 +21,12 @@ arguments
     I1 {mustBeNumeric}
     I2 {mustBeNumeric}
     opts.ScannerUNI {mustBeNumeric} = []
-    opts.UNIRange (1, 2) double = [0 4095]
+    opts.UNIRange (1, 2) double     = [0 4095]
 end
 
 % --- magnitudes and their power sum ---
-mag1 = abs(I1);
-mag2 = abs(I2);
+mag1     = abs(I1);
+mag2     = abs(I2);
 powerSum = mag1 .^ 2 + mag2 .^ 2;
 
 % --- cross term Re(conj(I1) I2): from complex data, or from the scanner's UNI ---
@@ -35,12 +35,12 @@ if isempty(opts.ScannerUNI)
 else
     % scanner UNI in [UNIRange] -> uni in [-1/2, 1/2], then back to the cross term
     uniScanner = (double(opts.ScannerUNI) - opts.UNIRange(1)) / diff(opts.UNIRange) - 0.5;
-    crossTerm = uniScanner .* powerSum;
+    crossTerm  = uniScanner .* powerSum;
 end
 
 % --- the three contrasts ---
-uni = crossTerm ./ powerSum;
-dsr = (mag1 - mag2) ./ (2 * (mag1 + mag2));
+uni      = crossTerm ./ powerSum;
+dsr      = (mag1 - mag2) ./ (2 * (mag1 + mag2));
 atrValue = atan2(2 * crossTerm, mag2 .^ 2 - mag1 .^ 2) / (2 * pi);
 
 % --- no signal: define UNI and DSR as 0 instead of NaN ---

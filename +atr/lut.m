@@ -21,32 +21,32 @@ end
 
 % --- contrasts of the model signals ---
 [L.UNI, L.DSR, L.ATRVector] = atr.contrasts(S(:, 1), S(:, 2));
-L.R1Vector = R1;
+L.R1Vector                  = R1;
 
 % --- ATR is an angle: unwrap it along R1 and find where it turns ---
 L.ATRUnwrapped = unwrap(2 * pi * L.ATRVector) / (2 * pi);
-d = sign(diff(L.ATRUnwrapped));
+d              = sign(diff(L.ATRUnwrapped));
 d(d == 0) = 1;                                       % flat steps count as rising
 turns = find(diff(d) ~= 0) + 1;
 
 % --- keep the monotonic ATR segment that contains R1 = 1 s^-1 ---
-edges = [1; turns(:); numel(R1)];
-[~, iRef] = min(abs(R1 - 1));
-segment = find(edges(1:end - 1) <= iRef, 1, 'last');
+edges      = [1; turns(:); numel(R1)];
+[~, iRef]  = min(abs(R1 - 1));
+segment    = find(edges(1:end - 1) <= iRef, 1, 'last');
 L.ATRValid = false(size(R1));
 L.ATRValid(edges(segment):edges(segment + 1)) = true;
 L.ATRValidR1Range = R1(edges(segment:segment + 1))';
-L.ATRFoldR1 = R1(turns);
+L.ATRFoldR1       = R1(turns);
 
 % --- UNI: the monotonic branch around R1 = 1 s^-1, between two folds ---
 s = sign(diff(L.UNI));
 s(s == 0) = 1;
 breaks = [0; find(s(2:end) ~= s(1:end - 1)); numel(s)] + 1;
 branch = find(breaks(1:end - 1) <= iRef & iRef <= breaks(2:end), 1);
-range = breaks(branch):breaks(branch + 1);
+range  = breaks(branch):breaks(branch + 1);
 
 % --- the branch sorted by UNI, ready for interp1 ---
 [L.uniU, order] = sort(L.UNI(range));
-L.uniR = R1(range(order));
-L.UNIbranchR1 = R1(range([1 end]))';
+L.uniR          = R1(range(order));
+L.UNIbranchR1   = R1(range([1 end]))';
 end

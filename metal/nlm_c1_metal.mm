@@ -46,9 +46,9 @@ static const char *src =
 "    if (dx == 0 && dy == 0 && dz == 0) continue;\n"
 "    /* patch distance to neighbour d, normalised by the noise of both voxels */\n"
 "    float D = 0.0f;\n"
-"    n = 0;\n"
+"    n       = 0;\n"
 "    for (int ez = -1; ez <= 1; ez++) for (int ey = -1; ey <= 1; ey++) for (int ex = -1; ex <= 1; ex++) {\n"
-"      uint q = at(p, i + ex + dx, j + ey + dy, k + ez + dz);\n"
+"      uint q  = at(p, i + ex + dx, j + ey + dy, k + ez + dz);\n"
 "      float b = R[q], s = S[q];\n"
 "      float t = a[n] - b;\n"
 "      D += (t * t) / (sa[n] + s * s) * (1.0f / 27.0f);\n"
@@ -72,7 +72,7 @@ static gm_buf bR, bS, bO, bM;
 static void cleanup(void)
 {
     bR.b = bS.b = bO.b = bM.b = nil; bR.cap = bS.cap = bO.cap = bM.cap = 0;
-    pso = nil; gm_queue = nil; gm_dev = nil;
+    pso  = nil; gm_queue = nil; gm_dev = nil;
 }
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
@@ -102,15 +102,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     double t1 = gm_now();
 
     /* slabs of slices, one command buffer each (keeps every GPU submission short) */
-    int nx = (int)d[0], ny = (int)d[1], nz = (int)d[2];
-    int chunk = (int)((4u << 20) / ((size_t)nx * ny)); if (chunk < 1) chunk = 1;
+    int nx        = (int)d[0], ny = (int)d[1], nz = (int)d[2];
+    int chunk     = (int)((4u << 20) / ((size_t)nx * ny)); if (chunk < 1) chunk = 1;
     NSUInteger tg = pso.maxTotalThreadsPerThreadgroup < 256 ? pso.maxTotalThreadsPerThreadgroup : 256;
     NSMutableArray<id<MTLCommandBuffer>> *cbs = [NSMutableArray array];
     int z0;
     for (z0 = 0; z0 < nz; z0 += chunk) {
         struct { int32_t nx, ny, nz, z0, nzChunk, sR; float h2; } p =
             { nx, ny, nz, z0, (z0 + chunk <= nz ? chunk : nz - z0), sR, (float)(h * h) };
-        id<MTLCommandBuffer> cb = [gm_queue commandBuffer];
+        id<MTLCommandBuffer> cb          = [gm_queue commandBuffer];
         id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
         [enc setComputePipelineState:pso];
         [enc setBuffer:bR.b offset:0 atIndex:0];

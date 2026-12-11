@@ -26,11 +26,11 @@ arguments
     root (1, :) char
     opts.Subjects cell = {}
     opts.Sessions cell = {}
-    opts.Acq cell = {}
+    opts.Acq cell      = {}
 end
 
 % --- every inv-1 sidecar of an MP2RAGE series ---
-files = dir(fullfile(root, 'sub-*', '**', 'anat', '*_inv-1_*MP2RAGE.json'));
+files  = dir(fullfile(root, 'sub-*', '**', 'anat', '*_inv-1_*MP2RAGE.json'));
 series = struct('subject', {}, 'session', {}, 'acq', {}, 'stem', {}, 'folder', {}, 'inv1', {}, 'inv2', {}, ...
     'uni', {}, 'sidecar', {}, 'sa2rage', {});
 for f = files'
@@ -43,20 +43,20 @@ for f = files'
     end
     s.subject = ['sub-' sub];
     s.session = prefixed('ses-', ses);
-    s.acq = acq;
-    s.stem = strjoin([{s.subject}, nonempty({s.session, prefixed('acq-', acq)})], '_');
-    s.folder = strjoin(nonempty({s.subject, s.session}), '/');
+    s.acq     = acq;
+    s.stem    = strjoin([{s.subject}, nonempty({s.session, prefixed('acq-', acq)})], '_');
+    s.folder  = strjoin(nonempty({s.subject, s.session}), '/');
 
     % complex images (part-real/imag), or magnitude images with the scanner's UNI
     image = @(inv, part) fullfile(f.folder, sprintf('%s_inv-%d%s_MP2RAGE.nii.gz', s.stem, inv, part));
     if isfile(image(1, '_part-real'))
         s.inv1 = {image(1, '_part-real'), image(1, '_part-imag')};
         s.inv2 = {image(2, '_part-real'), image(2, '_part-imag')};
-        s.uni = '';
+        s.uni  = '';
     else
         s.inv1 = first_existing({image(1, '_part-mag'), image(1, '')});
         s.inv2 = first_existing({image(2, '_part-mag'), image(2, '')});
-        s.uni = fullfile(f.folder, [s.stem '_UNIT1.nii.gz']);
+        s.uni  = fullfile(f.folder, [s.stem '_UNIT1.nii.gz']);
     end
 
     s.sidecar = fullfile(f.folder, f.name);
@@ -69,8 +69,8 @@ end
 
 function s2 = sa2rage_files(root, s)
 % Complex Sa2RAGE images of the session in fmap/, or [] when there are none.
-stem = strjoin([{s.subject}, nonempty({s.session})], '_');
-d = fullfile(root, s.folder, 'fmap');
+stem  = strjoin([{s.subject}, nonempty({s.session})], '_');
+d     = fullfile(root, s.folder, 'fmap');
 image = @(inv, part) fullfile(d, sprintf('%s_inv-%d_part-%s_TB1SRGE.nii.gz', stem, inv, part));
 if ~isfile(image(1, 'real'))
     s2 = [];

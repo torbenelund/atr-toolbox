@@ -24,11 +24,11 @@ function files = segment_r1(r1File, outDir, opts)
 arguments
     r1File (1, :) char
     outDir (1, :) char
-    opts.Clip (1, 2) double = [0 3]
-    opts.BiasReg (1, 1) double = 10
+    opts.Clip (1, 2) double     = [0 3]
+    opts.BiasReg (1, 1) double  = 10
     opts.BiasFWHM (1, 1) double = 150
-    opts.NGauss (1, 6) double = [1 1 2 3 4 2]
-    opts.TPM (1, :) char = ''
+    opts.NGauss (1, 6) double   = [1 1 2 3 4 2]
+    opts.TPM (1, :) char        = ''
 end
 
 % --- SPM must be on the path ---
@@ -45,42 +45,42 @@ end
 % --- clipped copy of the R1 map in a temporary folder (SPM writes next to its input) ---
 work = tempname;
 mkdir(work);
-cleanup = onCleanup(@() rmdir(work, 's'));
-input = fullfile(work, 'R1seg.nii');
-info = niftiinfo(r1File);
-info.Filename = input;
+cleanup          = onCleanup(@() rmdir(work, 's'));
+input            = fullfile(work, 'R1seg.nii');
+info             = niftiinfo(r1File);
+info.Filename    = input;
 info.Filemoddate = '';
 niftiwrite(single(min(max(niftiread(r1File), opts.Clip(1)), opts.Clip(2))), input, info);
 
 % --- one channel, no bias-corrected output ---
-job.spm.spatial.preproc.channel.vols = {[input ',1']};
-job.spm.spatial.preproc.channel.biasreg = opts.BiasReg;
+job.spm.spatial.preproc.channel.vols     = {[input ',1']};
+job.spm.spatial.preproc.channel.biasreg  = opts.BiasReg;
 job.spm.spatial.preproc.channel.biasfwhm = opts.BiasFWHM;
-job.spm.spatial.preproc.channel.write = [0 0];
+job.spm.spatial.preproc.channel.write    = [0 0];
 
 % --- six tissue classes; native maps of GM, WM and CSF only ---
 for k = 1:6
-    job.spm.spatial.preproc.tissue(k).tpm = {sprintf('%s,%d', tpm, k)};
-    job.spm.spatial.preproc.tissue(k).ngaus = opts.NGauss(k);
+    job.spm.spatial.preproc.tissue(k).tpm    = {sprintf('%s,%d', tpm, k)};
+    job.spm.spatial.preproc.tissue(k).ngaus  = opts.NGauss(k);
     job.spm.spatial.preproc.tissue(k).native = [k <= 3, 0];
     job.spm.spatial.preproc.tissue(k).warped = [0 0];
 end
 
 % --- SPM's default warping, no deformation fields written ---
-job.spm.spatial.preproc.warp.mrf = 1;
+job.spm.spatial.preproc.warp.mrf     = 1;
 job.spm.spatial.preproc.warp.cleanup = 1;
-job.spm.spatial.preproc.warp.reg = [0 0.001 0.5 0.05 0.2];
-job.spm.spatial.preproc.warp.affreg = 'mni';
-job.spm.spatial.preproc.warp.fwhm = 0;
-job.spm.spatial.preproc.warp.samp = 3;
-job.spm.spatial.preproc.warp.write = [0 0];
+job.spm.spatial.preproc.warp.reg     = [0 0.001 0.5 0.05 0.2];
+job.spm.spatial.preproc.warp.affreg  = 'mni';
+job.spm.spatial.preproc.warp.fwhm    = 0;
+job.spm.spatial.preproc.warp.samp    = 3;
+job.spm.spatial.preproc.warp.write   = [0 0];
 spm_jobman('run', {job});
 
 % --- move c1-c3 to the output folder under the input's name ---
 if ~exist(outDir, 'dir'), mkdir(outDir); end
 [~, name] = fileparts(r1File);
-name = erase(name, '.nii');
-files = cell(1, 3);
+name      = erase(name, '.nii');
+files     = cell(1, 3);
 for k = 1:3
     files{k} = fullfile(outDir, sprintf('%s_c%d.nii', name, k));
     movefile(fullfile(work, sprintf('c%dR1seg.nii', k)), files{k});

@@ -20,12 +20,12 @@ end
 if ~isstruct(ref)
     ref = niftiinfo(ref);
 end
-out = ref;
-out.Datatype = 'single';
-out.BitsPerPixel = 32;
+out                       = ref;
+out.Datatype              = 'single';
+out.BitsPerPixel          = 32;
 out.MultiplicativeScaling = 1;
-out.AdditiveOffset = 0;
-out.Description = opts.Description;
+out.AdditiveOffset        = 0;
+out.Description           = opts.Description;
 
 % --- output folder ---
 folder = fileparts(file);
@@ -35,6 +35,6 @@ end
 
 % --- niftiwrite wants the name without extension; .gz decides the compression ---
 compressed = endsWith(file, '.nii.gz');
-base = regexprep(file, '\.nii(\.gz)?$', '');
+base       = regexprep(file, '\.nii(\.gz)?$', '');
 niftiwrite(single(img), base, out, 'Compressed', compressed);
 end

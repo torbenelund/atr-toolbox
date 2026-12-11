@@ -54,7 +54,7 @@ For the 0.9 mm protocol A of the papers:
 ```matlab
 nSlices = 192;                         % slices per slab
 PF      = 6/8;                         % partial Fourier along the slices (1 without)
-seq = struct( ...
+seq     = struct( ...
     'TR',    5, ...                    % MP2RAGE TR [s]
     'TI',    [1.08 2.47], ...          % TI1, TI2 [s]
     'FA',    [4 2], ...                % flip angles [deg]
@@ -77,8 +77,8 @@ wrote) with SPM's JSON functions; the sidecar can then take the place of `seq`, 
 
 ```matlab
 for k = 1:2
-    f = sprintf('sub-01_inv-%d_part-mag_MP2RAGE.json', k);
-    s = spm_jsonread(f);                           % what dcm2niix wrote
+    f                           = sprintf('sub-01_inv-%d_part-mag_MP2RAGE.json', k);
+    s                           = spm_jsonread(f);                           % what dcm2niix wrote
     s.RepetitionTimePreparation = seq.TR;
     s.InversionTime             = seq.TI(k);
     s.FlipAngle                 = seq.FA(k);
@@ -114,10 +114,10 @@ coregisters to the MP2RAGE series. SPM reads no `.nii.gz`, so the coregistration
 ```matlab
 % B1+ from the Sa2RAGE
 nSlicesB1 = 48;  PFB1 = 6/8;                          % the Sa2RAGE protocol of the papers
-seqB1 = struct('TR', 2.4, 'TI', [0.055 1.88], 'FA', [4 11], 'ES', 0.00218, ...
+seqB1     = struct('TR', 2.4, 'TI', [0.055 1.88], 'FA', [4 11], 'ES', 0.00218, ...
                'nPart', nSlicesB1 * [PFB1 - 0.5, 0.5]);
 [S1, infoB1] = atr.read_image('sub-01_inv-1_part-mag_TB1SRGE.nii.gz');
-S2 = atr.read_image('sub-01_inv-2_part-mag_TB1SRGE.nii.gz');
+S2           = atr.read_image('sub-01_inv-2_part-mag_TB1SRGE.nii.gz');
 [B1, headB1] = atr.sa2rage_b1(S1, S2, seqB1, 'ScannerUNI', atr.read_image('sub-01_UNI_TB1SRGE.nii.gz'));
 atr.write_image('out/sa2rage_B1.nii', single(B1), infoB1);
 atr.write_image('out/sa2rage_head.nii', single(headB1), infoB1);
@@ -156,8 +156,8 @@ flip angles or TR), each with its tissue maps and B1+ map in its own grid (as `a
 the line through these three anchors:
 
 ```matlab
-d = 'derivatives/atr-toolbox/sub-01/ses-1/anat/sub-01_ses-1_acq-';
-a = 'sub-01/ses-1/anat/sub-01_ses-1_acq-';
+d    = 'derivatives/atr-toolbox/sub-01/ses-1/anat/sub-01_ses-1_acq-';
+a    = 'sub-01/ses-1/anat/sub-01_ses-1_acq-';
 prot = {'A900', 'B900', 'C900'};
 for k = 1:numel(prot)
     s(k) = struct( ...
@@ -176,8 +176,8 @@ atr.r1map(..., 'Eta', line);
 With several subjects, pool their anchors and fit one line, as in the paper:
 
 ```matlab
-A = [anchors1; anchors2; anchors3];
-p = polyfit(A.R1, A.eta, 1);
+A    = [anchors1; anchors2; anchors3];
+p    = polyfit(A.R1, A.eta, 1);
 line = atr.eta_line('Coefficients', [p(2) p(1)]);
 ```
 

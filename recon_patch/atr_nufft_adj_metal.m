@@ -12,14 +12,14 @@ function x = atr_nufft_adj_metal(X, st)
 if ischar(X)
     assert(strcmp(X, 'init') && numel(st.Nd) == 3, 'atr:nufft_metal', 'Usage: atr_nufft_adj_metal(''init'', st), 3D.');
     Kd = double(st.Kd(:)');
-    J = double(st.Jd(:)');
-    L = double(st.Ld(:)');
+    J  = double(st.Jd(:)');
+    L  = double(st.Ld(:)');
     tm = zeros(size(st.om));                            % t = omega / gamma exactly as nufft_table_adj: in the class
     for d = 1:3                                         % of st.om (single in retroMoCoBox), then stored as double
         tm(:, d) = st.om(:, d) / (2 * pi / Kd(d));
     end
     koff = 1 + floor(tm - J / 2);
-    n0 = floor((tm - koff) .* L + 0.5);                 % MIRT's iround; neighbour j uses n0 - j L
+    n0   = floor((tm - koff) .* L + 0.5);                 % MIRT's iround; neighbour j uses n0 - j L
     clear tm
     assert(all(koff(:) >= intmin('int16') & koff(:) <= intmax('int16')) && all(n0(:) <= intmax('int16')), ...
         'atr:nufft_metal', 'Offsets out of int16 range.');
@@ -34,7 +34,7 @@ end
 Xk = nufft_adj_grid_metal(single(X(:)));
 Kd = st.Kd;
 Nd = st.Nd;
-x = prod(Kd) * ifftn_fast(reshape(Xk, [Kd 1]));
-x = x(1:Nd(1), 1:Nd(2), 1:Nd(3));
-x = x .* reshape(conj(st.sn), Nd);
+x  = prod(Kd) * ifftn_fast(reshape(Xk, [Kd 1]));
+x  = x(1:Nd(1), 1:Nd(2), 1:Nd(3));
+x  = x .* reshape(conj(st.sn), Nd);
 end

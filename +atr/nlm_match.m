@@ -25,27 +25,27 @@ arguments
     c2 (:, :, :) {mustBeNumeric}
     targetSD (1, 1) double {mustBePositive}
     opts.Kappas (1, :) double {mustBeNonnegative} = [0 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
-    opts.Head logical = true(0)
-    opts.H (1, 1) double = 0.15
-    opts.SearchRadius (1, 1) double = 2
-    opts.CoreThreshold (1, 1) double = 0.95
-    opts.Backend (1, :) char = 'cpu'
+    opts.Head logical                             = true(0)
+    opts.H (1, 1) double                          = 0.15
+    opts.SearchRadius (1, 1) double               = 2
+    opts.CoreThreshold (1, 1) double              = 0.95
+    opts.Backend (1, :) char                      = 'cpu'
 end
 
 % --- WM core of the map ---
-wm = c2 > opts.CoreThreshold;
+wm     = c2 > opts.CoreThreshold;
 kappas = opts.Kappas;
-sdWM = zeros(size(kappas));
+sdWM   = zeros(size(kappas));
 
 % --- filter at each kappa and measure the robust SD in the WM core ---
 for k = 1:numel(kappas)
     F = atr.nlm_filter(R, c1, c2, 'Kappa', kappas(k), 'Head', opts.Head, 'H', opts.H, ...
         'SearchRadius', opts.SearchRadius, 'CoreThreshold', opts.CoreThreshold, 'Backend', opts.Backend);
-    x = double(F(wm));
+    x       = double(F(wm));
     sdWM(k) = 1.4826 * median(abs(x - median(x)));
 end
 
 % --- kappa at the target SD (SD falls with kappa; repeated values are dropped) ---
 [u, iu] = unique(sdWM);
-kappa = interp1(u, kappas(iu), targetSD, 'linear');
+kappa   = interp1(u, kappas(iu), targetSD, 'linear');
 end

@@ -35,46 +35,46 @@ arguments
     inv2
     sidecar                                 % JSON file name or struct of sequence parameters
     outPrefix (1, :) char
-    opts.Method cell = {'ATR1D'}
-    opts.ScannerUNI = ''
-    opts.B1 = []
-    opts.B1Valid = []
-    opts.Eta = 0.96
+    opts.Method cell          = {'ATR1D'}
+    opts.ScannerUNI           = ''
+    opts.B1                   = []
+    opts.B1Valid              = []
+    opts.Eta                  = 0.96
     opts.R1Grid (:, 1) double = (0.02:0.0005:5)'
-    opts.Variant = []
+    opts.Variant              = []
 end
 
 % --- images, header of the output and sequence parameters ---
 [I1, info] = atr.read_image(inv1);
-I2 = atr.read_image(inv2);
-seq = atr.sequence(sidecar);                 % reads the file, or checks and completes the struct
-outDir = fileparts(outPrefix);
+I2         = atr.read_image(inv2);
+seq        = atr.sequence(sidecar);                 % reads the file, or checks and completes the struct
+outDir     = fileparts(outPrefix);
 if ~isempty(outDir) && ~exist(outDir, 'dir'), mkdir(outDir); end
 
 % --- head mask and the contrasts of the head voxels ---
-head = atr.head_mask(I1, I2);
-idx = find(head);
+head     = atr.head_mask(I1, I2);
+idx      = find(head);
 uniImage = [];
 if ~isempty(opts.ScannerUNI)
     uniImage = atr.read_image(opts.ScannerUNI);
     uniImage = uniImage(idx);
 end
 [uni, dsr, a] = atr.contrasts(I1(idx), I2(idx), 'ScannerUNI', uniImage);
-c = struct('uni', uni, 'dsr', dsr, 'atr', a);
+c             = struct('uni', uni, 'dsr', dsr, 'atr', a);
 clear I1 I2
 files.head = [outPrefix '_desc-head_mask.nii.gz'];
 atr.write_image(files.head, single(head), info);
 
 % --- B1+ of the head voxels: 1 where unknown or not valid ---
 lineEta = ~isnumeric(opts.Eta);
-b = [];
+b       = [];
 if ~isempty(opts.B1)
-    B1 = image_or_array(opts.B1);
+    B1    = image_or_array(opts.B1);
     valid = B1 > 0;
     if ~isempty(opts.B1Valid)
         valid = logical(image_or_array(opts.B1Valid));
     end
-    b = B1(idx);
+    b              = B1(idx);
     b(~valid(idx)) = 1;
 elseif lineEta
     b = ones(numel(idx), 1);                           % eta(R1) always uses the B1+-grid tables (as published)
@@ -84,7 +84,7 @@ end
 variant = opts.Variant;
 if isempty(variant)
     variants = {'', 'B1c'; 'EtaR1noB1', 'EtaR1'};
-    variant = variants{1 + lineEta, 1 + ~isempty(opts.B1)};
+    variant  = variants{1 + lineEta, 1 + ~isempty(opts.B1)};
 end
 
 % --- the look-up ---
@@ -92,7 +92,7 @@ end
 
 % --- write one map (and sidecar) per method ---
 for m = 1:numel(opts.Method)
-    desc = [opts.Method{m} variant];
+    desc                      = [opts.Method{m} variant];
     files.R1.(opts.Method{m}) = sprintf('%s_desc-%s_R1map.nii.gz', outPrefix, desc);
     atr.write_image(files.R1.(opts.Method{m}), to_volume(R1(:, m), idx, head), info);
     write_sidecar(files.R1.(opts.Method{m}), opts, seq, ~isempty(opts.B1), inv1, sidecar);
@@ -111,7 +111,7 @@ end
 
 function v = to_volume(values, idx, head)
 % Head-voxel values in a single-precision volume, 0 elsewhere.
-v = zeros(size(head), 'single');
+v      = zeros(size(head), 'single');
 v(idx) = single(values);
 end
 
@@ -126,8 +126,8 @@ function write_sidecar(niiFile, opts, seq, hasB1, inv1, sidecar)
 % JSON next to an R1 map: how it was made.
 % --- what the map is and the look-up settings ---
 s.Description = 'R1 map from MP2RAGE contrasts with a closed-form signal look-up (atr-toolbox)';
-s.Units = '1/s';
-s.Method = '';
+s.Units       = '1/s';
+s.Method      = '';
 s.B1Corrected = hasB1;
 if isnumeric(opts.Eta)
     s.InversionEfficiency = opts.Eta;
@@ -136,12 +136,12 @@ else
         'anchorEta', opts.Eta.anchorEta);
 end
 % --- grid, sequence, inputs and version ---
-s.R1Grid = [opts.R1Grid(1) opts.R1Grid(2) - opts.R1Grid(1) opts.R1Grid(end)];
+s.R1Grid   = [opts.R1Grid(1) opts.R1Grid(2) - opts.R1Grid(1) opts.R1Grid(end)];
 s.Sequence = seq;
-s.Sources = cellstr(inv1);
+s.Sources  = cellstr(inv1);
 if ~isstruct(sidecar), s.Sources{end + 1} = sidecar; end   % a hand-given struct is in s.Sequence
 s.ToolboxVersion = atr.version();
-[~, name] = fileparts(erase(niiFile, '.gz'));
-s.Method = regexprep(name, '.*_desc-([A-Za-z0-9]+)_R1map$', '$1');
+[~, name]        = fileparts(erase(niiFile, '.gz'));
+s.Method         = regexprep(name, '.*_desc-([A-Za-z0-9]+)_R1map$', '$1');
 writelines(jsonencode(s, 'PrettyPrint', true), replace(niiFile, '.nii.gz', '.json'));
 end

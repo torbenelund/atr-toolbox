@@ -14,7 +14,7 @@
 #include <mach/mach_time.h>
 #include <string.h>
 
-static id<MTLDevice>       gm_dev = nil;
+static id<MTLDevice>       gm_dev   = nil;
 static id<MTLCommandQueue> gm_queue = nil;
 
 static double gm_now(void)
@@ -34,7 +34,7 @@ static void gm_init_device(void)
 
 static id<MTLComputePipelineState> gm_pipeline(const char *src, const char *fname)
 {
-    NSError *err = nil;
+    NSError *err           = nil;
     MTLCompileOptions *opt = [MTLCompileOptions new];
     if (@available(macOS 15.0, *)) opt.mathMode = MTLMathModeSafe;   /* no fast-math reassociation */
     else opt.fastMathEnabled = NO;
@@ -69,7 +69,7 @@ static void *gm_ensure(gm_buf *B, size_t bytes)
 typedef struct { const void *src; float *dst; size_t n; int isdouble; } gm_cvt_t;
 static void gm_cvt_chunk(void *ctx, size_t c)
 {
-    gm_cvt_t *t = (gm_cvt_t *)ctx;
+    gm_cvt_t *t  = (gm_cvt_t *)ctx;
     size_t chunk = 1 << 18, i0 = c * chunk, i1 = i0 + chunk < t->n ? i0 + chunk : t->n, i;
     if (t->isdouble) { const double *s = (const double *)t->src; for (i = i0; i < i1; i++) t->dst[i] = (float)s[i]; }
     else memcpy(t->dst + i0, (const float *)t->src + i0, (i1 - i0) * sizeof(float));
@@ -87,7 +87,7 @@ static void gm_to_float(const mxArray *A, float *dst)
 static double gm_run(id<MTLComputePipelineState> p, NSArray<id<MTLBuffer>> *bufs,
                      const void *params, size_t psize, size_t nthreads)
 {
-    id<MTLCommandBuffer> cb = [gm_queue commandBuffer];
+    id<MTLCommandBuffer> cb          = [gm_queue commandBuffer];
     id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
     [enc setComputePipelineState:p];
     NSUInteger i;

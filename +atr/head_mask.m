@@ -12,7 +12,7 @@ function head = head_mask(I1, I2, opts)
 arguments
     I1 {mustBeNumeric}
     I2 {mustBeNumeric}
-    opts.Factor (1, 1) double = 4
+    opts.Factor (1, 1) double     = 4
     opts.Percentile (1, 1) double = 30
 end
 

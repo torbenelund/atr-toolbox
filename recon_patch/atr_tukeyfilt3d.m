@@ -7,13 +7,13 @@ function out = atr_tukeyfilt3d(data, kc, w, isRadial)
 %   See also tukeyfilt3d.
 
 persistent key window
-sz = size(data);
+sz     = size(data);
 newKey = [sz(1:3), kc, w, isRadial];
 if isempty(key) || ~isequal(key, newKey)
     window = tukeyfilt3d(ones(sz(1:3)), kc, w, isRadial);   % the window itself (ones .* Wxyz = Wxyz)
-    key = newKey;
+    key    = newKey;
 end
-Wsz = sz;
+Wsz      = sz;
 Wsz(1:3) = 1;
-out = repmat(window, Wsz) .* data;
+out      = repmat(window, Wsz) .* data;
 end

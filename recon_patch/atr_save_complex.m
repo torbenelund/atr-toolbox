@@ -4,7 +4,7 @@ function atr_save_complex(ims, ref, outDir, tag, voxdim)
 % ref = sum_c |w_c|^2. Writes I = ims ./ sqrt(ref) as float32 Re/Im NIfTI
 % (empty header like sn.m; affine is set afterwards from the raw header).
 if ~exist(outDir,'dir'), mkdir(outDir); end
-I = bsxfun(@rdivide, ims, sqrt(ref));
+I     = bsxfun(@rdivide, ims, sqrt(ref));
 names = {'inv-1','inv-2'};
 for k = 1:2
     nii = make_nii(single(real(I(:,:,:,k))), voxdim, size(I(:,:,:,1))/2+1, 16);

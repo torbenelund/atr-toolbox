@@ -18,14 +18,14 @@ end
 % --- a real/imaginary pair: read both and combine ---
 if iscell(file)
     [re, info] = atr.read_image(file{1}, 'Class', opts.Class);
-    im = atr.read_image(file{2}, 'Class', opts.Class);
-    img = complex(re, im);
+    im         = atr.read_image(file{2}, 'Class', opts.Class);
+    img        = complex(re, im);
     return
 end
 
 % --- one image, converted to the requested class ---
 info = niftiinfo(file);
-img = cast(niftiread(info), opts.Class);
+img  = cast(niftiread(info), opts.Class);
 
 % --- header scaling, only when it is not the identity ---
 slope = info.MultiplicativeScaling;

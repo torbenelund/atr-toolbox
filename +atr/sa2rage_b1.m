@@ -25,13 +25,13 @@ arguments
     seq (1, 1) struct
     opts.Curve (1, :) char {mustBeMember(opts.Curve, {'uni', 'ratio'})} = 'uni'
     opts.ScannerUNI {mustBeNumeric} = []
-    opts.T1 (1, 1) double = 1
-    opts.B1Grid (:, 1) double = (0.005:0.005:2.5)'
+    opts.T1 (1, 1) double           = 1
+    opts.B1Grid (:, 1) double       = (0.005:0.005:2.5)'
 end
 
 % --- model signals on the B1+ grid: saturation (eta = -cos(B1 pi/2)) and scaled flip angles ---
 B1Grid = opts.B1Grid;
-S = atr.signal(seq, ones(size(B1Grid)) / opts.T1, 'B1', B1Grid, 'Eta', -cos(B1Grid * pi / 2));
+S      = atr.signal(seq, ones(size(B1Grid)) / opts.T1, 'B1', B1Grid, 'Eta', -cos(B1Grid * pi / 2));
 if strcmp(opts.Curve, 'ratio')
     model = real(S(:, 1)) ./ real(S(:, 2));
 else
@@ -41,22 +41,22 @@ end
 % --- monotonic part of the curve around B1+ = 1 ---
 s = sign(diff(model));
 s(s == 0) = s(find(s, 1));                             % flat steps take the first direction
-breaks = [0; find(s(2:end) ~= s(1:end - 1)); numel(s)] + 1;
+breaks    = [0; find(s(2:end) ~= s(1:end - 1)); numel(s)] + 1;
 [~, iRef] = min(abs(B1Grid - 1));
-segment = find(breaks(1:end - 1) <= iRef & iRef <= breaks(2:end), 1);
-k = breaks(segment):breaks(segment + 1);
+segment   = find(breaks(1:end - 1) <= iRef & iRef <= breaks(2:end), 1);
+k         = breaks(segment):breaks(segment + 1);
 
 % --- sorted by the curve value, ready for interp1 ---
 [curveSorted, order] = sort(model(k));
-B1Sorted = B1Grid(k(order));
-curve = struct('B1', B1Sorted, 'curve', curveSorted, 'curveType', opts.Curve, 'T1average', opts.T1, ...
+B1Sorted             = B1Grid(k(order));
+curve                = struct('B1', B1Sorted, 'curve', curveSorted, 'curveType', opts.Curve, 'T1average', opts.T1, ...
     'B1range', [B1Sorted(1) B1Sorted(end)]);
 
 % --- UNI of the data (complex, or from the scanner's UNI) and the head mask ---
-uni = atr.contrasts(I1, I2, 'ScannerUNI', opts.ScannerUNI);
+uni  = atr.contrasts(I1, I2, 'ScannerUNI', opts.ScannerUNI);
 head = atr.head_mask(I1, I2);
 
 % --- B1+ by linear interpolation, clamped to the curve; zero outside the head ---
-B1 = interp1(curveSorted, B1Sorted, min(max(uni, curveSorted(1)), curveSorted(end)), 'linear');
+B1        = interp1(curveSorted, B1Sorted, min(max(uni, curveSorted(1)), curveSorted(end)), 'linear');
 B1(~head) = 0;
 end

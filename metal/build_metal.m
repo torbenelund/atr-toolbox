@@ -8,7 +8,7 @@ function build_metal()
 %   See also atr.nlm_filter, atr.recon_mp2rage, atr_setup.
 
 % --- Objective-C++ with ARC, linked against Metal and Foundation ---
-d = fileparts(mfilename('fullpath'));
+d     = fileparts(mfilename('fullpath'));
 flags = {'-R2018a', 'CXXFLAGS=$CXXFLAGS -x objective-c++ -fobjc-arc -O3', ...
     'LDFLAGS=$LDFLAGS -framework Metal -framework Foundation', 'LINKEXPORTCPP=', '-outdir', d};
 for f = {'nlm_c1_metal', 'nufft_adj_grid_metal'}

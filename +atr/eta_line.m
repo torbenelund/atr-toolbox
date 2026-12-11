@@ -23,25 +23,25 @@ p.addParameter('Anchors', {});
 p.addParameter('Coefficients', []);
 p.addParameter('Range', [0.05 2]);
 p.parse(varargin{:});
-anchorR1 = [0.05 2];
+anchorR1  = [0.05 2];
 anchorEta = [1.0103050971037744 0.616188987465633];
 
 % --- user-defined anchors ---
 if ~isempty(p.Results.Anchors)
-    anchorR1 = p.Results.Anchors{1}(:)';
+    anchorR1  = p.Results.Anchors{1}(:)';
     anchorEta = p.Results.Anchors{2}(:)';
 end
 
 % --- user-defined coefficients over a range ---
 if ~isempty(p.Results.Coefficients)
-    anchorR1 = p.Results.Range(:)';
+    anchorR1  = p.Results.Range(:)';
     anchorEta = p.Results.Coefficients(1) + p.Results.Coefficients(2) * anchorR1;
 end
 
 % --- the struct: anchors, coefficients and the evaluating function ---
-line.anchorR1 = anchorR1;
+line.anchorR1  = anchorR1;
 line.anchorEta = anchorEta;
-line.slope = diff(anchorEta) / diff(anchorR1);
+line.slope     = diff(anchorEta) / diff(anchorR1);
 line.intercept = anchorEta(1) - line.slope * anchorR1(1);
 % linear between the anchors, constant outside (as interpolated in the published maps)
 line.eta = @(R1) reshape(interp1(anchorR1(:), anchorEta(:), ...

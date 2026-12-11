@@ -34,22 +34,22 @@ function run_bids(root, opts)
 
 arguments
     root (1, :) char
-    opts.Subjects cell = {}
-    opts.Sessions cell = {}
-    opts.Acq cell = {}
-    opts.OutDir (1, :) char = fullfile(root, 'derivatives', 'atr-toolbox')
-    opts.Methods cell = {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D'}
-    opts.EtaLine = @(s) atr.eta_line()
-    opts.NLMSeries cell = {}
-    opts.NLMReference cell = {}
-    opts.NLMMaps cell = {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D', 'ATR1DB1c', 'ATR1DEtaR1'}
-    opts.NLMKappa = []
-    opts.Backend (1, :) char = 'cpu'
+    opts.Subjects cell            = {}
+    opts.Sessions cell            = {}
+    opts.Acq cell                 = {}
+    opts.OutDir (1, :) char       = fullfile(root, 'derivatives', 'atr-toolbox')
+    opts.Methods cell             = {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D'}
+    opts.EtaLine                  = @(s) atr.eta_line()
+    opts.NLMSeries cell           = {}
+    opts.NLMReference cell        = {}
+    opts.NLMMaps cell             = {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D', 'ATR1DB1c', 'ATR1DEtaR1'}
+    opts.NLMKappa                 = []
+    opts.Backend (1, :) char      = 'cpu'
     opts.Overwrite (1, 1) logical = false
 end
 
 % --- the series, a scratch folder for SPM's uncompressed inputs, the dataset description ---
-series = atr.bids(root, 'Subjects', opts.Subjects, 'Sessions', opts.Sessions, 'Acq', opts.Acq);
+series  = atr.bids(root, 'Subjects', opts.Subjects, 'Sessions', opts.Sessions, 'Acq', opts.Acq);
 scratch = tempname;
 mkdir(scratch);
 cleanup = onCleanup(@() rmdir(scratch, 's'));
@@ -57,11 +57,11 @@ write_description(opts.OutDir);
 todo = @(f) opts.Overwrite || ~isfile(f);
 
 for k = 1:numel(series)
-    s = series(k);
+    s       = series(k);
     started = tic;
-    out = fullfile(opts.OutDir, s.folder, 'anat');
-    prefix = fullfile(out, s.stem);
-    name = @(desc, suffix) sprintf('%s_desc-%s_%s.nii.gz', prefix, desc, suffix);
+    out     = fullfile(opts.OutDir, s.folder, 'anat');
+    prefix  = fullfile(out, s.stem);
+    name    = @(desc, suffix) sprintf('%s_desc-%s_%s.nii.gz', prefix, desc, suffix);
 
     % --- 1. look-ups at B1+ = 1, eta 0.96 (fine R1 grid: a single table is cheap) ---
     if todo(name('ATR1D', 'R1map'))
@@ -72,15 +72,15 @@ for k = 1:numel(series)
     % --- 2. B1+ from the session's Sa2RAGE, in the grid of the series ---
     hasB1 = ~isempty(s.sa2rage);
     if hasB1
-        b1 = session_b1(s, opts, scratch);
-        B1 = [];
+        b1    = session_b1(s, opts, scratch);
+        B1    = [];
         valid = [];
         if todo(name('B1inMP2RAGE', 'TB1map')) || todo(name('ATR1DB1c', 'R1map'))
             % rigid coregistration of the Sa2RAGE |INV2| to the series' |INV2| and trilinear sampling
             [B1, valid, coreg] = atr.b1_to_target(series_inv2(s, scratch), b1.mag, b1.B1, b1.head);
             atr.write_image(name('B1inMP2RAGE', 'TB1map'), single(B1 .* valid), first(s.inv1));
             atr.write_image(name('B1valid', 'mask'), single(valid), first(s.inv1));
-            coreg.source = b1.files.mag;
+            coreg.source         = b1.files.mag;
             coreg.ToolboxVersion = atr.version();
             writelines(jsonencode(coreg, 'PrettyPrint', true), [prefix '_desc-B1coreg_xfm.json']);
         end
@@ -123,8 +123,8 @@ end
 
 function b1 = session_b1(s, opts, scratch)
 % Sa2RAGE B1+ map of the session (computed once), and uncompressed copies for SPM.
-out = fullfile(opts.OutDir, s.folder, 'anat');
-p = fullfile(out, s.sa2rage.stem);
+out      = fullfile(opts.OutDir, s.folder, 'anat');
+p        = fullfile(out, s.sa2rage.stem);
 b1.files = struct('B1', [p '_desc-Sa2RAGE_TB1map.nii.gz'], 'head', [p '_desc-Sa2RAGEhead_mask.nii.gz'], ...
     'mag', [p '_desc-Sa2RAGEinv2_mag.nii.gz']);
 doneMarker = fullfile(scratch, [s.sa2rage.stem '_done']);     % made once per run, also with Overwrite
@@ -132,7 +132,7 @@ if ~isfile(b1.files.B1) || (opts.Overwrite && ~isfile(doneMarker))
     % B1+ map, head mask and |INV2| (the coregistration source) of the Sa2RAGE
     if ~exist(out, 'dir'), mkdir(out); end
     [J1, info] = atr.read_image(s.sa2rage.inv1);
-    J2 = atr.read_image(s.sa2rage.inv2);
+    J2         = atr.read_image(s.sa2rage.inv2);
     [B1, head] = atr.sa2rage_b1(J1, J2, atr.sequence(s.sa2rage.sidecar));
     atr.write_image(b1.files.B1, single(B1), info);
     atr.write_image(b1.files.head, single(head), info);
@@ -148,7 +148,7 @@ end
 function file = series_inv2(s, scratch)
 % |INV2| of the series as an uncompressed single-precision file (the coregistration target).
 [I2, info] = atr.read_image(s.inv2);
-file = fullfile(scratch, [s.stem '_inv2.nii']);
+file       = fullfile(scratch, [s.stem '_inv2.nii']);
 atr.write_image(file, single(abs(I2)), info);
 end
 
@@ -160,17 +160,17 @@ for sub = unique({series.subject})
     file = @(s, desc, suffix) fullfile(opts.OutDir, s.folder, 'anat', sprintf('%s_%s_%s.nii.gz', s.stem, desc, suffix));
     % reference noise: robust SD of the ATR map (B1+ = 1) in the WM core of each reference series
     ref = mine(ismember({mine.acq}, opts.NLMReference));
-    sd = zeros(1, numel(ref));
+    sd  = zeros(1, numel(ref));
     for r = 1:numel(ref)
-        R = atr.read_image(file(ref(r), 'desc-ATR1D', 'R1map'));
-        x = R(atr.read_image(file(ref(r), 'label-WM', 'probseg')) > 0.95);
+        R     = atr.read_image(file(ref(r), 'desc-ATR1D', 'R1map'));
+        x     = R(atr.read_image(file(ref(r), 'label-WM', 'probseg')) > 0.95);
         sd(r) = 1.4826 * median(abs(x - median(x)));
     end
     % match and filter each selected series
     for s = mine(ismember({mine.acq}, opts.NLMSeries))
-        c1 = atr.read_image(file(s, 'label-GM', 'probseg'));
-        c2 = atr.read_image(file(s, 'label-WM', 'probseg'));
-        head = logical(atr.read_image(file(s, 'desc-head', 'mask')));
+        c1        = atr.read_image(file(s, 'label-GM', 'probseg'));
+        c2        = atr.read_image(file(s, 'label-WM', 'probseg'));
+        head      = logical(atr.read_image(file(s, 'desc-head', 'mask')));
         [R, info] = atr.read_image(file(s, 'desc-ATR1D', 'R1map'), 'Class', 'single');
         % kappa that gives the reference noise, then every selected map with it
         if isempty(opts.NLMKappa)

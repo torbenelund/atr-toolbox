@@ -46,14 +46,14 @@ function [anchors, line, scan] = calibrate_eta(series, opts)
 
 arguments
     series struct
-    opts.EtaGrid (1, :) double = 0.70 + (0:12) * 0.025
-    opts.Threshold (1, 1) double = 0.9
+    opts.EtaGrid (1, :) double      = 0.70 + (0:12) * 0.025
+    opts.Threshold (1, 1) double    = 0.9
     opts.CSFThreshold (1, 1) double = 0.95
-    opts.CSFMaxR1 (1, 1) double = 0.4
-    opts.NSample (1, 1) double = 30000
-    opts.Seed = 3
-    opts.B1Grid (1, :) double = 0.30 + (0:75) * 0.02
-    opts.R1Grid (:, 1) double = (0.02:0.0005:5)'
+    opts.CSFMaxR1 (1, 1) double     = 0.4
+    opts.NSample (1, 1) double      = 30000
+    opts.Seed                       = 3
+    opts.B1Grid (1, :) double       = 0.30 + (0:75) * 0.02
+    opts.R1Grid (:, 1) double       = (0.02:0.0005:5)'
 end
 if numel(series) < 2
     error('atr:calibrate_eta', 'Give at least two protocols: eta is the value that makes them agree.');
@@ -63,9 +63,9 @@ if ~isempty(opts.Seed)
     rng(opts.Seed);
 end
 tissues = {'CSF', 'GM', 'WM'};
-E = opts.EtaGrid;
-nP = numel(series);
-med = nan(nP, numel(tissues), numel(E));
+E       = opts.EtaGrid;
+nP      = numel(series);
+med     = nan(nP, numel(tissues), numel(E));
 
 for ip = 1:nP
     s = series(ip);
@@ -90,21 +90,21 @@ for ip = 1:nP
         end
         b1Opt = {'B1Grid', opts.B1Grid};
     else
-        B1 = ones(size(A));
-        ok = true(size(A));
+        B1    = ones(size(A));
+        ok    = true(size(A));
         b1Opt = {};
     end
 
     % --- tissue masks; CSF also needs R1 < CSFMaxR1 (free of partial volume) ---
-    c = cellfun(@(f) atr.read_image(s.(f)), {'GM', 'WM', 'CSF'}, 'UniformOutput', false);
+    c   = cellfun(@(f) atr.read_image(s.(f)), {'GM', 'WM', 'CSF'}, 'UniformOutput', false);
     csf = c{3} > opts.CSFThreshold & ok;
     if isfield(s, 'R1') && ~isempty(s.R1)
         R1map = atr.read_image(s.R1);
-        csf = csf & R1map < opts.CSFMaxR1;
+        csf   = csf & R1map < opts.CSFMaxR1;
     else
         % R1 at eta 0.96 of the CSF candidates only
         idx = find(csf);
-        r = atr.lookup(struct('atr', A(idx)), seq, 'B1', B1(idx), 'Eta', 0.96, 'R1Grid', opts.R1Grid, b1Opt{:});
+        r   = atr.lookup(struct('atr', A(idx)), seq, 'B1', B1(idx), 'Eta', 0.96, 'R1Grid', opts.R1Grid, b1Opt{:});
         csf(idx(r >= opts.CSFMaxR1)) = false;
     end
     masks = {csf, c{1} > opts.Threshold & ok, c{2} > opts.Threshold & ok};
@@ -112,10 +112,10 @@ for ip = 1:nP
     % --- random sample per tissue (in the order CSF, GM, WM) ---
     idx = cell(1, 3);
     for it = 1:3
-        v = find(masks{it});
+        v       = find(masks{it});
         idx{it} = v(randperm(numel(v), min(opts.NSample, numel(v))));
     end
-    sel = vertcat(idx{:});
+    sel      = vertcat(idx{:});
     tissueOf = repelem(1:3, cellfun(@numel, idx))';
 
     % --- median R1 per tissue for every constant eta (one look-up per eta for all samples) ---
@@ -134,7 +134,7 @@ end
 
 % --- anchors: eta of minimal cross-protocol variance (0.001 grid), with leave-one-protocol-out ranges ---
 Ef = (min(E):0.001:max(E))';
-M = zeros(nP, numel(tissues), numel(Ef));
+M  = zeros(nP, numel(tissues), numel(Ef));
 for ip = 1:nP
     for it = 1:numel(tissues)
         M(ip, it, :) = interp1(E(:), squeeze(med(ip, it, :)), Ef, 'linear');
@@ -143,7 +143,7 @@ end
 [eA, rA, eLo, eHi, rLo, rHi] = deal(zeros(numel(tissues), 1));
 for it = 1:numel(tissues)
     [eA(it), rA(it)] = anchor(M(:, it, :), Ef);
-    [ef, rf] = deal(zeros(nP, 1));
+    [ef, rf]         = deal(zeros(nP, 1));
     for po = 1:nP
         [ef(po), rf(po)] = anchor(M(setdiff(1:nP, po), it, :), Ef);
     end
@@ -153,15 +153,15 @@ anchors = table(string(tissues(:)), rA, eA, rLo, rHi, eLo, eHi, 'VariableNames',
     {'tissue', 'R1', 'eta', 'R1_lo', 'R1_hi', 'eta_lo', 'eta_hi'});
 
 % --- the line through the three anchors, stored on the default R1 range ---
-p = polyfit(rA, eA, 1);
+p    = polyfit(rA, eA, 1);
 line = atr.eta_line('Coefficients', [p(2) p(1)]);
 scan = struct('med', med, 'etaGrid', E, 'tissues', {tissues});
 end
 
 function [e, r] = anchor(M, Ef)
 % eta of minimal variance across the protocols, and the mean R1 there (M: protocols x 1 x eta).
-v = squeeze(var(M, 0, 1));
+v      = squeeze(var(M, 0, 1));
 [~, j] = min(v);
-e = Ef(j);
-r = mean(M(:, 1, j));
+e      = Ef(j);
+r      = mean(M(:, 1, j));
 end
