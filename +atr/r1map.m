@@ -1,8 +1,8 @@
 function files = r1map(inv1, inv2, sidecar, outPrefix, opts)
 %R1MAP R1 maps of one MP2RAGE series from its image files (file-level entry point).
 %   files = atr.r1map(inv1, inv2, sidecar, outPrefix) reads the two inversion images (each a {real, imag} pair of
-%   NIfTI files for complex data, or one magnitude file with 'ScannerUNI'), the sequence parameters from the JSON
-%   sidecar of inv-1 (atr.sequence), computes the head mask and the contrasts, looks up R1 and writes
+%   NIfTI files for complex data, or one magnitude file with 'ScannerUNI'), the sequence parameters (sidecar: the
+%   JSON sidecar of inv-1, or a struct with TR, TI, FA, ES and nPart, both as for atr.sequence), computes the head mask and the contrasts, looks up R1 and writes
 %     <outPrefix>_desc-head_mask.nii.gz
 %     <outPrefix>_desc-<method><variant>_R1map.nii.gz   (and a .json with the settings), for every method
 %     <outPrefix>_desc-ATROutOfRange_mask.nii.gz         (ATR1D without B1+ and with constant eta)
@@ -24,12 +24,16 @@ function files = r1map(inv1, inv2, sidecar, outPrefix, opts)
 %     files = atr.r1map({'inv1_real.nii.gz', 'inv1_imag.nii.gz'}, {'inv2_real.nii.gz', 'inv2_imag.nii.gz'}, ...
 %         'inv-1.json', 'out/sub-01_acq-A900', 'B1', 'out/sub-01_acq-A900_desc-B1inMP2RAGE_TB1map.nii.gz');
 %
+%   From the scanner's magnitude and UNI images, with the sequence parameters from the protocol:
+%     seq = struct('TR', 5, 'TI', [0.7 2.5], 'FA', [4 5], 'ES', 0.0071, 'nPart', [48 96]);
+%     files = atr.r1map('inv1_mag.nii.gz', 'inv2_mag.nii.gz', seq, 'out/sub-01', 'ScannerUNI', 'uni.nii.gz');
+%
 %   See also atr.lookup, atr.run_bids, atr.b1_to_target.
 
 arguments
     inv1
     inv2
-    sidecar (1, :) char
+    sidecar                                 % JSON file name or struct of sequence parameters
     outPrefix (1, :) char
     opts.Method cell = {'ATR1D'}
     opts.ScannerUNI = ''
@@ -43,7 +47,7 @@ end
 % --- images, header of the output and sequence parameters ---
 [I1, info] = atr.read_image(inv1);
 I2 = atr.read_image(inv2);
-seq = atr.sequence(sidecar);
+seq = atr.sequence(sidecar);                 % reads the file, or checks and completes the struct
 outDir = fileparts(outPrefix);
 if ~isempty(outDir) && ~exist(outDir, 'dir'), mkdir(outDir); end
 
@@ -134,7 +138,8 @@ end
 % --- grid, sequence, inputs and version ---
 s.R1Grid = [opts.R1Grid(1) opts.R1Grid(2) - opts.R1Grid(1) opts.R1Grid(end)];
 s.Sequence = seq;
-s.Sources = [cellstr(inv1), {sidecar}];
+s.Sources = cellstr(inv1);
+if ~isstruct(sidecar), s.Sources{end + 1} = sidecar; end   % a hand-given struct is in s.Sequence
 s.ToolboxVersion = atr.version();
 [~, name] = fileparts(erase(niiFile, '.gz'));
 s.Method = regexprep(name, '.*_desc-([A-Za-z0-9]+)_R1map$', '$1');

@@ -41,61 +41,116 @@ atr_setup('SPM', '/path/to/spm25');   % 'SPM' is optional
 
 ## Quick start
 
-R1 of one series from complex images, with a constant inversion efficiency and B1+ = 1:
+The toolbox reads NIfTI images and writes NIfTI maps; every example below goes from files to files.
+
+### Scanner images: magnitude and UNI
+
+The Siemens MP2RAGE product sequence reconstructs three image series, INV1, INV2 (magnitude) and UNI_Images.
+Converted to NIfTI (e.g. with dcm2niix) they are all the toolbox needs. The UNI image must hold the raw scanner values
+(0-4095), not a rescaled or denoised copy: it supplies the sign the magnitude images lack. dcm2niix's sidecars do not
+hold all the timing the signal model needs, so the sequence parameters are given as a struct, read off the protocol.
+For the 0.9 mm protocol A of the papers:
 
 ```matlab
-I1 = atr.read_image({'sub-01_inv-1_part-real_MP2RAGE.nii.gz', 'sub-01_inv-1_part-imag_MP2RAGE.nii.gz'});
-I2 = atr.read_image({'sub-01_inv-2_part-real_MP2RAGE.nii.gz', 'sub-01_inv-2_part-imag_MP2RAGE.nii.gz'});
-seq = atr.sequence('sub-01_inv-1_MP2RAGE.json');      % TR, TI, flip angles, echo spacing, partitions
-head = atr.head_mask(I1, I2);
-[uni, dsr, a] = atr.contrasts(I1(head), I2(head));
-R1 = atr.lookup(struct('uni', uni, 'dsr', dsr, 'atr', a), seq);   % ATR 1D, eta 0.96
+nSlices = 192;                         % slices per slab
+PF      = 6/8;                         % partial Fourier along the slices (1 without)
+seq = struct( ...
+    'TR',    5, ...                    % MP2RAGE TR [s]
+    'TI',    [1.08 2.47], ...          % TI1, TI2 [s]
+    'FA',    [4 2], ...                % flip angles [deg]
+    'ES',    0.00726, ...              % echo spacing [s]
+    'nPart', nSlices * [PF - 0.5, 0.5]);   % readouts before and after the k-space centre, here [48 96]
 ```
 
-From the scanner's magnitude and UNI images (no complex data). These are the three image series the Siemens
-MP2RAGE product sequence reconstructs (INV1, INV2 and UNI_Images), converted to NIfTI, e.g. with dcm2niix. The UNI
-image must be the raw scanner values (0-4095), not a rescaled or denoised copy; the magnitude images carry no sign,
-which the UNI image supplies. dcm2niix's sidecars do not hold all the timing the model needs (the excitation spacing
-and the partitions before the k-space centre), so the sequence parameters are given by hand from the protocol:
+`atr.sequence(seq)` checks the struct and shows what the toolbox will use. Then:
 
 ```matlab
-mag1     = atr.read_image('sub-01_inv-1_part-mag_MP2RAGE.nii.gz');   % |INV1|
-mag2     = atr.read_image('sub-01_inv-2_part-mag_MP2RAGE.nii.gz');   % |INV2|
-uniImage = atr.read_image('sub-01_UNIT1.nii.gz');                    % scanner UNI, 0-4095
-seq = atr.sequence(struct( ...
-    'TR', 5, ...             % MP2RAGE TR [s]
-    'TI', [0.7 2.5], ...     % TI1, TI2 [s]
-    'FA', [4 5], ...         % flip angles [deg]
-    'ES', 0.0071, ...        % echo spacing [s]
-    'nPart', 192 * [0.75 - 0.5, 0.5]));   % readouts before and after the k-space centre: slices per slab and
-                                          % partial Fourier along the slices (here 192 slices, 6/8)
-head = atr.head_mask(mag1, mag2);
-[~, ~, a] = atr.contrasts(mag1(head), mag2(head), 'ScannerUNI', uniImage(head));
-R1 = zeros(size(mag1));                                              % back into the image grid
-R1(head) = atr.lookup(struct('atr', a), seq);
+atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', seq, 'out/sub-01', ...
+    'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'Method', {'UNI1D', 'ATR1D'});
 ```
 
-With complex data the toolbox's own sidecars (`atr.recon_mp2rage`) hold all of these, and `atr.sequence` reads
-them directly, as in the first example.
+This writes `out/sub-01_desc-head_mask.nii.gz`, `out/sub-01_desc-UNI1D_R1map.nii.gz` and
+`out/sub-01_desc-ATR1D_R1map.nii.gz` (B1+ = 1, inversion efficiency 0.96), each R1 map with a JSON sidecar.
 
-With a B1+ map in the grid of the series and the eta(R1) line:
+To keep the parameters with the images, add them to the sidecars of the two inversions (here those dcm2niix
+wrote) with SPM's JSON functions; the sidecar can then take the place of `seq`, and `atr.run_bids` reads the same:
 
 ```matlab
-[R1, eta] = atr.lookup(c, seq, 'B1', B1(head), 'Eta', atr.eta_line());
+for k = 1:2
+    f = sprintf('sub-01_inv-%d_part-mag_MP2RAGE.json', k);
+    s = spm_jsonread(f);                           % what dcm2niix wrote
+    s.RepetitionTimePreparation = seq.TR;
+    s.InversionTime             = seq.TI(k);
+    s.FlipAngle                 = seq.FA(k);
+    s.RepetitionTimeExcitation  = seq.ES;
+    s.AcquisitionMatrix         = [256 240 nSlices];   % read, phase, slices per slab
+    s.PartialFourier            = PF;
+    s.PartialFourierDirection   = 'partition';
+    spm_jsonwrite(f, s, struct('prettyPrint', true));
+end
+atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', ...
+    'sub-01_inv-1_part-mag_MP2RAGE.json', 'out/sub-01', 'ScannerUNI', 'sub-01_UNIT1.nii.gz');
 ```
 
-The same from files, writing the maps:
+### Complex images
+
+Real and imaginary images of the two inversions give all three contrasts, including the weighted 2D look-ups. The
+sequence parameters are given as a struct, as above:
 
 ```matlab
-atr.r1map({inv1Real, inv1Imag}, {inv2Real, inv2Imag}, 'sub-01_inv-1_MP2RAGE.json', 'out/sub-01', ...
-    'Method', {'UNI1D', 'ATR1D'}, 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', 'Eta', atr.eta_line());
+atr.r1map({'sub-01_inv-1_part-real_MP2RAGE.nii.gz', 'sub-01_inv-1_part-imag_MP2RAGE.nii.gz'}, ...
+          {'sub-01_inv-2_part-real_MP2RAGE.nii.gz', 'sub-01_inv-2_part-imag_MP2RAGE.nii.gz'}, ...
+          seq, 'out/sub-01', 'Method', {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D'});
 ```
 
-A whole BIDS data set (complex MP2RAGE in `anat/`, Sa2RAGE as `fmap/*_TB1SRGE`):
+Images reconstructed from the raw (twix) data with `atr.recon_mp2rage` come with sidecars that hold all the sequence
+parameters; there the inv-1 sidecar, e.g. `'sub-01_inv-1_MP2RAGE.json'`, can take the place of `seq`.
+
+### B1+ correction with a Sa2RAGE and the eta(R1) line
+
+A Sa2RAGE (scanner magnitude and UNI images, sequence parameters as above) gives a relative B1+ map, which SPM
+coregisters to the MP2RAGE series. SPM reads no `.nii.gz`, so the coregistration inputs are written as `.nii`:
+
+```matlab
+% B1+ from the Sa2RAGE
+nSlicesB1 = 48;  PFB1 = 6/8;                          % the Sa2RAGE protocol of the papers
+seqB1 = struct('TR', 2.4, 'TI', [0.055 1.88], 'FA', [4 11], 'ES', 0.00218, ...
+               'nPart', nSlicesB1 * [PFB1 - 0.5, 0.5]);
+[S1, infoB1] = atr.read_image('sub-01_inv-1_part-mag_TB1SRGE.nii.gz');
+S2 = atr.read_image('sub-01_inv-2_part-mag_TB1SRGE.nii.gz');
+[B1, headB1] = atr.sa2rage_b1(S1, S2, seqB1, 'ScannerUNI', atr.read_image('sub-01_UNI_TB1SRGE.nii.gz'));
+atr.write_image('out/sa2rage_B1.nii', single(B1), infoB1);
+atr.write_image('out/sa2rage_head.nii', single(headB1), infoB1);
+atr.write_image('out/sa2rage_inv2.nii', single(S2), infoB1);
+
+% onto the grid of the MP2RAGE series (rigid, SPM), then R1 with B1+ and eta(R1)
+[I2, info] = atr.read_image('sub-01_inv-2_part-mag_MP2RAGE.nii.gz');
+atr.write_image('out/mp2rage_inv2.nii', single(I2), info);
+[B1, valid] = atr.b1_to_target('out/mp2rage_inv2.nii', 'out/sa2rage_inv2.nii', ...
+                               'out/sa2rage_B1.nii', 'out/sa2rage_head.nii');
+atr.write_image('out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', single(B1 .* valid), info);
+atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', seq, 'out/sub-01', ...
+    'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', ...
+    'Eta', atr.eta_line());
+```
+
+This adds `out/sub-01_desc-ATR1DEtaR1_R1map.nii.gz` and the eta used per voxel, `..._desc-ATR1DEtaR1_eta.nii.gz`.
+Voxels without a valid B1+ (0 in the map) use B1+ = 1.
+
+### A whole BIDS data set
+
+Complex MP2RAGE in `anat/` and Sa2RAGE as `fmap/*_TB1SRGE`, as in the data set of the papers. `atr.run_bids` takes
+the sequence parameters from the sidecars, so they must hold the fields `atr.recon_mp2rage` writes
+(`RepetitionTimePreparation`, `InversionTime`, `FlipAngle`, `RepetitionTimeExcitation`, `AcquisitionMatrix`,
+`PartialFourier`):
 
 ```matlab
 atr.run_bids('/data/my-bids-dataset');   % writes derivatives/atr-toolbox
 ```
+
+`atr.run_bids` does all of the above per series, and also segments the R1 map (SPM) and NLM-filters the maps.
+The building blocks (`atr.contrasts`, `atr.lookup`, `atr.head_mask`, ...) also work on arrays in memory; see their
+help text.
 
 ## Functions
 
