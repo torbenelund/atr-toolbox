@@ -52,12 +52,31 @@ head = atr.head_mask(I1, I2);
 R1 = atr.lookup(struct('uni', uni, 'dsr', dsr, 'atr', a), seq);   % ATR 1D, eta 0.96
 ```
 
-From the scanner's magnitude and UNI images (no complex data):
+From the scanner's magnitude and UNI images (no complex data). These are the three image series the Siemens
+MP2RAGE product sequence reconstructs (INV1, INV2 and UNI_Images), converted to NIfTI, e.g. with dcm2niix. The UNI
+image must be the raw scanner values (0-4095), not a rescaled or denoised copy; the magnitude images carry no sign,
+which the UNI image supplies. dcm2niix's sidecars do not hold all the timing the model needs (the excitation spacing
+and the partitions before the k-space centre), so the sequence parameters are given by hand from the protocol:
 
 ```matlab
+mag1     = atr.read_image('sub-01_inv-1_part-mag_MP2RAGE.nii.gz');   % |INV1|
+mag2     = atr.read_image('sub-01_inv-2_part-mag_MP2RAGE.nii.gz');   % |INV2|
+uniImage = atr.read_image('sub-01_UNIT1.nii.gz');                    % scanner UNI, 0-4095
+seq = atr.sequence(struct( ...
+    'TR', 5, ...             % MP2RAGE TR [s]
+    'TI', [0.7 2.5], ...     % TI1, TI2 [s]
+    'FA', [4 5], ...         % flip angles [deg]
+    'ES', 0.0071, ...        % echo spacing [s]
+    'nPart', 192 * [0.75 - 0.5, 0.5]));   % readouts before and after the k-space centre: slices per slab and
+                                          % partial Fourier along the slices (here 192 slices, 6/8)
+head = atr.head_mask(mag1, mag2);
 [~, ~, a] = atr.contrasts(mag1(head), mag2(head), 'ScannerUNI', uniImage(head));
-R1 = atr.lookup(struct('atr', a), seq);
+R1 = zeros(size(mag1));                                              % back into the image grid
+R1(head) = atr.lookup(struct('atr', a), seq);
 ```
+
+With complex data the toolbox's own sidecars (`atr.recon_mp2rage`) hold all of these, and `atr.sequence` reads
+them directly, as in the first example.
 
 With a B1+ map in the grid of the series and the eta(R1) line:
 

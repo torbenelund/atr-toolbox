@@ -2,8 +2,8 @@ function [R1, eta, outOfRange] = lookup(c, seq, opts)
 %LOOKUP R1 from the MP2RAGE contrasts with a model look-up: UNI 1D, weighted 2D or ATR 1D, optionally with B1+ and
 %eta(R1).
 %   R1 = atr.lookup(c, seq) returns R1 [1/s] of the voxels in c, a struct with the vectors c.uni, c.dsr and c.atr
-%   (from atr.contrasts, same length), for the sequence seq (atr.sequence), with the ATR 1D look-up, B1+ = 1 and a
-%   constant inversion efficiency 0.96.
+%   (from atr.contrasts, same length; only those the methods need, e.g. c.atr for ATR1D), for the sequence seq
+%   (atr.sequence), with the ATR 1D look-up, B1+ = 1 and a constant inversion efficiency 0.96.
 %
 %   Options
 %     'Method'   cell of look-ups, one output column each (default {'ATR1D'}):
@@ -11,7 +11,7 @@ function [R1, eta, outOfRange] = lookup(c, seq, opts)
 %                'UNIw2D'  nearest (UNI, DSR) table point, UNI-weighted distance (weights 'Weights'.UNIw2D)
 %                'DSRw2D'  nearest (UNI, DSR) table point, DSR-weighted distance (weights 'Weights'.DSRw2D)
 %                'ATR1D'   ATR on its monotonic segment around R1 = 1 s^-1, circular (values beyond it are clamped)
-%     'B1'       relative B1+ per voxel (same length as c.uni); values <= 0 or NaN mean "unknown" and use 1.
+%     'B1'       relative B1+ per voxel (same length as the contrasts); values <= 0 or NaN mean "unknown" and use 1.
 %                Empty (default): one table at B1+ = 1. Given: tables on 'B1Grid', linear in B1+ between them.
 %     'Eta'      constant inversion efficiency (default 0.96), or an eta(R1) line from atr.eta_line. With a line,
 %                R1 and eta are solved self-consistently per voxel, eta = line(R1(eta)), on 'EtaGrid'.
@@ -21,7 +21,7 @@ function [R1, eta, outOfRange] = lookup(c, seq, opts)
 %     'Weights'  struct with UNIw2D ([100 1]) and DSRw2D ([1 100])
 %
 %   Outputs
-%     R1          numel(c.uni) x numel(Method)
+%     R1          number of voxels x numel(Method)
 %     eta         the eta used per voxel and method (constant, or the self-consistent value)
 %     outOfRange  ATR values outside the valid segment (ATR1D, single table only; otherwise empty)
 %
@@ -44,7 +44,8 @@ arguments
 end
 
 % --- voxel contrasts as columns (missing ones only matter for the methods that need them) ---
-nVox = numel(c.uni);
+given = intersect({'uni', 'dsr', 'atr'}, fieldnames(c));     % c may hold only the contrasts it needs (e.g. atr)
+nVox = numel(c.(given{1}));
 for f = {'uni', 'dsr', 'atr'}
     if isfield(c, f{1})
         c.(f{1}) = double(c.(f{1})(:));
