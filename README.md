@@ -137,6 +137,50 @@ atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE
 This adds `out/sub-01_desc-ATR1DEtaR1_R1map.nii.gz` and the eta used per voxel, `..._desc-ATR1DEtaR1_eta.nii.gz`.
 Voxels without a valid B1+ (0 in the map) use B1+ = 1.
 
+### The eta(R1) line
+
+`atr.eta_line()` returns the line calibrated in the companion paper: eta = 1.020 - 0.202 R1 between R1 = 0.05 and
+2 s^-1, constant outside, pooled over three subjects. It holds for that set-up: 3 T, the adiabatic inversion pulse
+and readout of the Siemens MP2RAGE product sequence. With another inversion pulse, field strength or amount of
+magnetisation transfer in the readout, give your own line, by its values at two R1 values or by its coefficients:
+
+```matlab
+line = atr.eta_line('Anchors', {[0.3 1.1], [0.96 0.80]});     % eta 0.96 at R1 = 0.3 s^-1, 0.80 at 1.1 s^-1
+line = atr.eta_line('Coefficients', [1.02 -0.20]);           % intercept, slope [s]
+line.eta([0.3 0.7 1.1])                                      % eta of CSF, GM, WM
+```
+
+To calibrate the line, scan one subject with two or more protocols that differ in their sensitivity to eta (TI,
+flip angles or TR), each with its tissue maps and B1+ map in its own grid (as `atr.run_bids` writes them).
+`atr.calibrate_eta` finds, for CSF, GM and WM, the constant eta at which the protocols give the same R1, and fits
+the line through these three anchors:
+
+```matlab
+d = 'derivatives/atr-toolbox/sub-01/ses-1/anat/sub-01_ses-1_acq-';
+a = 'sub-01/ses-1/anat/sub-01_ses-1_acq-';
+prot = {'A900', 'B900', 'C900'};
+for k = 1:numel(prot)
+    s(k) = struct( ...
+        'inv1', {{[a prot{k} '_inv-1_part-real_MP2RAGE.nii.gz'], [a prot{k} '_inv-1_part-imag_MP2RAGE.nii.gz']}}, ...
+        'inv2', {{[a prot{k} '_inv-2_part-real_MP2RAGE.nii.gz'], [a prot{k} '_inv-2_part-imag_MP2RAGE.nii.gz']}}, ...
+        'seq',  [a prot{k} '_inv-1_MP2RAGE.json'], ...             % or a struct, as above
+        'GM',   [d prot{k} '_label-GM_probseg.nii.gz'], ...
+        'WM',   [d prot{k} '_label-WM_probseg.nii.gz'], ...
+        'CSF',  [d prot{k} '_label-CSF_probseg.nii.gz'], ...
+        'B1',   [d prot{k} '_desc-B1inMP2RAGE_TB1map.nii.gz']);
+end
+[anchors, line] = atr.calibrate_eta(s);     % anchors: R1 and eta per tissue, with leave-one-protocol-out ranges
+atr.r1map(..., 'Eta', line);
+```
+
+With several subjects, pool their anchors and fit one line, as in the paper:
+
+```matlab
+A = [anchors1; anchors2; anchors3];
+p = polyfit(A.R1, A.eta, 1);
+line = atr.eta_line('Coefficients', [p(2) p(1)]);
+```
+
 ### A whole BIDS data set
 
 Complex MP2RAGE in `anat/` and Sa2RAGE as `fmap/*_TB1SRGE`, as in the data set of the papers. `atr.run_bids` takes
@@ -162,6 +206,7 @@ help text.
 | `atr.lut` | look-up table with the valid branches |
 | `atr.lookup` | R1 from the contrasts: UNI 1D, weighted 2D, ATR 1D; B1+; constant eta or eta(R1) |
 | `atr.eta_line` | the eta(R1) line: calibrated default or own anchors |
+| `atr.calibrate_eta` | the eta(R1) line from two or more protocols of one subject (anchors in CSF, GM and WM) |
 | `atr.head_mask` | head mask from the signal power |
 | `atr.sa2rage_b1` | relative B1+ from a Sa2RAGE acquisition |
 | `atr.b1_to_target` | B1+ map registered and resampled to an MP2RAGE series (SPM) |
