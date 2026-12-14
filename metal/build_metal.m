@@ -11,10 +11,10 @@ function build_metal()
 % Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
 
 % --- Objective-C++ with ARC, linked against Metal and Foundation ---
-d     = fileparts(mfilename('fullpath'));
-flags = {'-R2018a', 'CXXFLAGS=$CXXFLAGS -x objective-c++ -fobjc-arc -O3', ...
-    'LDFLAGS=$LDFLAGS -framework Metal -framework Foundation', 'LINKEXPORTCPP=', '-outdir', d};
-for f = {'nlm_c1_metal', 'nufft_adj_grid_metal'}
-    mex(flags{:}, fullfile(d, [f{1} '.mm']));
+folder = fileparts(mfilename('fullpath'));
+flags  = {'-R2018a', 'CXXFLAGS=$CXXFLAGS -x objective-c++ -fobjc-arc -O3', ...
+    'LDFLAGS=$LDFLAGS -framework Metal -framework Foundation', 'LINKEXPORTCPP=', '-outdir', folder};
+for name = {'nlm_c1_metal', 'nufft_adj_grid_metal'}
+    mex(flags{:}, fullfile(folder, [name{1} '.mm']));
 end
 end

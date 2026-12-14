@@ -1,8 +1,8 @@
-function files = segment_r1(r1File, outDir, opts)
+function files = segment_r1(R1File, outputFolder, options)
 %SEGMENT_R1 SPM unified segmentation of an R1 map into grey matter, white matter and CSF.
-%   files = atr.segment_r1(r1File, outDir) segments the R1 map r1File (.nii or .nii.gz, s^-1) with SPM and writes the
-%   native tissue maps c1 (GM), c2 (WM) and c3 (CSF) to outDir as <name>_c1.nii, <name>_c2.nii, <name>_c3.nii, where
-%   <name> is the file name of r1File without extension. files is a 1-by-3 cell of the written file names.
+%   files = atr.segment_r1(R1File, outputFolder) segments the R1 map R1File (.nii or .nii.gz, s^-1) with SPM and writes
+%   the native tissue maps c1 (GM), c2 (WM) and c3 (CSF) to outputFolder as <name>_c1.nii, <name>_c2.nii, <name>_c3.nii,
+%   where <name> is the file name of R1File without extension. files is a 1-by-3 cell of the written file names.
 %   R1 has grey/white contrast without receive bias, so the bias field is strongly regularised; the input is clipped
 %   to [0 3] s^-1 first, because fat and noise above 3 s^-1 would otherwise dominate the intensity model.
 %   Segmenting R1 (not |INV2|, UNI or a T1-weighted image) keeps the deep, strongly myelinated cortex in GM.
@@ -25,13 +25,13 @@ function files = segment_r1(r1File, outDir, opts)
 % Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
 
 arguments
-    r1File (1, :) char
-    outDir (1, :) char
-    opts.Clip (1, 2) double     = [0 3]
-    opts.BiasReg (1, 1) double  = 10
-    opts.BiasFWHM (1, 1) double = 150
-    opts.NGauss (1, 6) double   = [1 1 2 3 4 2]
-    opts.TPM (1, :) char        = ''
+    R1File (1, :) char
+    outputFolder (1, :) char
+    options.Clip (1, 2) double     = [0 3]
+    options.BiasReg (1, 1) double  = 10
+    options.BiasFWHM (1, 1) double = 150
+    options.NGauss (1, 6) double   = [1 1 2 3 4 2]
+    options.TPM (1, :) char        = ''
 end
 
 % --- SPM must be on the path ---
@@ -40,9 +40,9 @@ if exist('spm_jobman', 'file') ~= 2
 end
 spm('defaults', 'fmri');
 spm_jobman('initcfg');
-tpm = opts.TPM;
-if isempty(tpm)
-    tpm = fullfile(spm('dir'), 'tpm', 'TPM.nii');
+tissueProbabilityMap = options.TPM;
+if isempty(tissueProbabilityMap)
+    tissueProbabilityMap = fullfile(spm('dir'), 'tpm', 'TPM.nii');
 end
 
 % --- clipped copy of the R1 map in a temporary folder (SPM writes next to its input) ---
@@ -50,21 +50,21 @@ work = tempname;
 mkdir(work);
 cleanup          = onCleanup(@() rmdir(work, 's'));
 input            = fullfile(work, 'R1seg.nii');
-info             = niftiinfo(r1File);
+info             = niftiinfo(R1File);
 info.Filename    = input;
 info.Filemoddate = '';
-niftiwrite(single(min(max(niftiread(r1File), opts.Clip(1)), opts.Clip(2))), input, info);
+niftiwrite(single(min(max(niftiread(R1File), options.Clip(1)), options.Clip(2))), input, info);
 
 % --- one channel, no bias-corrected output ---
 job.spm.spatial.preproc.channel.vols     = {[input ',1']};
-job.spm.spatial.preproc.channel.biasreg  = opts.BiasReg;
-job.spm.spatial.preproc.channel.biasfwhm = opts.BiasFWHM;
+job.spm.spatial.preproc.channel.biasreg  = options.BiasReg;
+job.spm.spatial.preproc.channel.biasfwhm = options.BiasFWHM;
 job.spm.spatial.preproc.channel.write    = [0 0];
 
 % --- six tissue classes; native maps of GM, WM and CSF only ---
 for k = 1:6
-    job.spm.spatial.preproc.tissue(k).tpm    = {sprintf('%s,%d', tpm, k)};
-    job.spm.spatial.preproc.tissue(k).ngaus  = opts.NGauss(k);
+    job.spm.spatial.preproc.tissue(k).tpm    = {sprintf('%s,%d', tissueProbabilityMap, k)};
+    job.spm.spatial.preproc.tissue(k).ngaus  = options.NGauss(k);
     job.spm.spatial.preproc.tissue(k).native = [k <= 3, 0];
     job.spm.spatial.preproc.tissue(k).warped = [0 0];
 end
@@ -80,12 +80,14 @@ job.spm.spatial.preproc.warp.write   = [0 0];
 spm_jobman('run', {job});
 
 % --- move c1-c3 to the output folder under the input's name ---
-if ~exist(outDir, 'dir'), mkdir(outDir); end
-[~, name] = fileparts(r1File);
+if ~exist(outputFolder, 'dir')
+    mkdir(outputFolder);
+end
+[~, name] = fileparts(R1File);
 name      = erase(name, '.nii');
 files     = cell(1, 3);
 for k = 1:3
-    files{k} = fullfile(outDir, sprintf('%s_c%d.nii', name, k));
+    files{k} = fullfile(outputFolder, sprintf('%s_c%d.nii', name, k));
     movefile(fullfile(work, sprintf('c%dR1seg.nii', k)), files{k});
 end
 end

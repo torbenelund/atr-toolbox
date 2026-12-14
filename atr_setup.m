@@ -1,4 +1,4 @@
-function atr_setup(opts)
+function atr_setup(options)
 %ATR_SETUP Add atr-toolbox to the MATLAB path and check what it needs.
 %   atr_setup() adds the toolbox folder (the +atr package) to the path and checks the MATLAB release and the
 %   toolboxes used: Statistics and Machine Learning (prctile, knnsearch) and Image Processing (medfilt3, NLM).
@@ -13,7 +13,7 @@ function atr_setup(opts)
 % Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
 
 arguments
-    opts.SPM (1, :) char = ''
+    options.SPM (1, :) char = ''
 end
 
 % --- the toolbox itself, and the optional Apple-GPU filter (metal/build_metal compiles it) ---
@@ -36,8 +36,8 @@ for k = 1:size(needed, 1)
 end
 
 % --- optional SPM25 ---
-if ~isempty(opts.SPM)
-    addpath(opts.SPM);
+if ~isempty(options.SPM)
+    addpath(options.SPM);
     spm('defaults', 'fmri');
 end
 fprintf('atr-toolbox %s ready.\n', atr.version());

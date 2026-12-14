@@ -1,4 +1,4 @@
-function [uni, dsr, atrValue] = contrasts(I1, I2, opts)
+function [uni, dsr, atrValue] = contrasts(I1, I2, options)
 %CONTRASTS UNI, DSR and ATR of the two MP2RAGE inversion images.
 %   [uni, dsr, atrValue] = atr.contrasts(I1, I2) takes the complex (or real, signed) images of the first and second
 %   inversion and returns
@@ -7,15 +7,15 @@ function [uni, dsr, atrValue] = contrasts(I1, I2, opts)
 %     atr = atan2(2 Re(conj(I1) I2), |I2|^2 - |I1|^2) / (2 pi)       in (-1/2, 1/2]  (arctan-ratio contrast)
 %   Voxels with |I1| = |I2| = 0 give uni = dsr = 0.
 %
-%   [uni, dsr, atrValue] = atr.contrasts(mag1, mag2, 'ScannerUNI', U) computes the same from the magnitude images
+%   [uni, dsr, atrValue] = atr.contrasts(I1, I2, 'ScannerUNI', U) computes the same from the magnitude images
 %   and the scanner's UNI image instead of complex data: Re(conj(I1) I2) = uni (|I1|^2 + |I2|^2). U is converted
 %   with 'UNIRange' (default [0 4095], the Siemens integer range, which maps to uni = -1/2 ... 1/2).
 %
 %   Example
-%     [uni, dsr, a] = atr.contrasts(complex(re1, im1), complex(re2, im2));
-%     [~, ~, a] = atr.contrasts(mag1, mag2, 'ScannerUNI', uniImage);
+%     [uni, dsr, atrValue] = atr.contrasts(complex(re1, im1), complex(re2, im2));
+%     [~, ~, atrValue] = atr.contrasts(I1, I2, 'ScannerUNI', uniImage);
 %
-%   See also atr.lut, atr.lookup.
+%   See also atr.lookup_table, atr.lookup.
 
 % Torben Ellegaard Lund
 % Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
@@ -23,8 +23,8 @@ function [uni, dsr, atrValue] = contrasts(I1, I2, opts)
 arguments
     I1 {mustBeNumeric}
     I2 {mustBeNumeric}
-    opts.ScannerUNI {mustBeNumeric} = []
-    opts.UNIRange (1, 2) double     = [0 4095]
+    options.ScannerUNI {mustBeNumeric} = []
+    options.UNIRange (1, 2) double     = [0 4095]
 end
 
 % --- magnitudes and their power sum ---
@@ -33,11 +33,11 @@ mag2     = abs(I2);
 powerSum = mag1 .^ 2 + mag2 .^ 2;
 
 % --- cross term Re(conj(I1) I2): from complex data, or from the scanner's UNI ---
-if isempty(opts.ScannerUNI)
+if isempty(options.ScannerUNI)
     crossTerm = real(conj(I1) .* I2);
 else
     % scanner UNI in [UNIRange] -> uni in [-1/2, 1/2], then back to the cross term
-    uniScanner = (double(opts.ScannerUNI) - opts.UNIRange(1)) / diff(opts.UNIRange) - 0.5;
+    uniScanner = (double(options.ScannerUNI) - options.UNIRange(1)) / diff(options.UNIRange) - 0.5;
     crossTerm  = uniScanner .* powerSum;
 end
 

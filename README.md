@@ -59,20 +59,20 @@ hold all the timing the signal model needs, so the sequence parameters are given
 For the 0.9 mm protocol A of the papers:
 
 ```matlab
-nSlices = 192;                         % slices per slab
-PF      = 6/8;                         % partial Fourier along the slices (1 without)
-seq     = struct( ...
+nSlices        = 192;                  % slices per slab
+partialFourier = 6/8;                  % partial Fourier along the slices (1 without)
+sequence       = struct( ...
     'TR',    5, ...                    % MP2RAGE TR [s]
     'TI',    [1.08 2.47], ...          % TI1, TI2 [s]
     'FA',    [4 2], ...                % flip angles [deg]
     'ES',    0.00726, ...              % echo spacing [s]
-    'nPart', nSlices * [PF - 0.5, 0.5]);   % readouts before and after the k-space centre, here [48 96]
+    'nPart', nSlices * [partialFourier - 0.5, 0.5]);   % readouts before and after the k-space centre, here [48 96]
 ```
 
-`atr.sequence(seq)` checks the struct and shows what the toolbox will use. Then:
+`atr.sequence(sequence)` checks the struct and shows what the toolbox will use. Then:
 
 ```matlab
-atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', seq, 'out/sub-01', ...
+atr.r1_map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', sequence, 'out/sub-01', ...
     'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'Method', {'UNI1D', 'ATR1D'});
 ```
 
@@ -80,22 +80,22 @@ This writes `out/sub-01_desc-head_mask.nii.gz`, `out/sub-01_desc-UNI1D_R1map.nii
 `out/sub-01_desc-ATR1D_R1map.nii.gz` (B1+ = 1, inversion efficiency 0.96), each R1 map with a JSON sidecar.
 
 To keep the parameters with the images, add them to the sidecars of the two inversions (here those dcm2niix
-wrote) with SPM's JSON functions; the sidecar can then take the place of `seq`, and `atr.run_bids` reads the same:
+wrote) with SPM's JSON functions; the sidecar can then take the place of `sequence`, and `atr.run_bids` reads the same:
 
 ```matlab
 for k = 1:2
-    f                           = sprintf('sub-01_inv-%d_part-mag_MP2RAGE.json', k);
-    s                           = spm_jsonread(f);                           % what dcm2niix wrote
-    s.RepetitionTimePreparation = seq.TR;
-    s.InversionTime             = seq.TI(k);
-    s.FlipAngle                 = seq.FA(k);
-    s.RepetitionTimeExcitation  = seq.ES;
-    s.AcquisitionMatrix         = [256 240 nSlices];   % read, phase, slices per slab
-    s.PartialFourier            = PF;
-    s.PartialFourierDirection   = 'partition';
-    spm_jsonwrite(f, s, struct('prettyPrint', true));
+    file    = sprintf('sub-01_inv-%d_part-mag_MP2RAGE.json', k);
+    sidecar = spm_jsonread(file);                        % what dcm2niix wrote
+    sidecar.RepetitionTimePreparation = sequence.TR;
+    sidecar.InversionTime             = sequence.TI(k);
+    sidecar.FlipAngle                 = sequence.FA(k);
+    sidecar.RepetitionTimeExcitation = sequence.ES;
+    sidecar.AcquisitionMatrix        = [256 240 nSlices];   % read, phase, slices per slab
+    sidecar.PartialFourier           = partialFourier;
+    sidecar.PartialFourierDirection  = 'partition';
+    spm_jsonwrite(file, sidecar, struct('prettyPrint', true));
 end
-atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', ...
+atr.r1_map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', ...
     'sub-01_inv-1_part-mag_MP2RAGE.json', 'out/sub-01', 'ScannerUNI', 'sub-01_UNIT1.nii.gz');
 ```
 
@@ -105,13 +105,13 @@ Real and imaginary images of the two inversions give all three contrasts, includ
 sequence parameters are given as a struct, as above:
 
 ```matlab
-atr.r1map({'sub-01_inv-1_part-real_MP2RAGE.nii.gz', 'sub-01_inv-1_part-imag_MP2RAGE.nii.gz'}, ...
+atr.r1_map({'sub-01_inv-1_part-real_MP2RAGE.nii.gz', 'sub-01_inv-1_part-imag_MP2RAGE.nii.gz'}, ...
           {'sub-01_inv-2_part-real_MP2RAGE.nii.gz', 'sub-01_inv-2_part-imag_MP2RAGE.nii.gz'}, ...
-          seq, 'out/sub-01', 'Method', {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D'});
+          sequence, 'out/sub-01', 'Method', {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D'});
 ```
 
 Images reconstructed from the raw (twix) data with `atr.recon_mp2rage` come with sidecars that hold all the sequence
-parameters; there the inv-1 sidecar, e.g. `'sub-01_inv-1_MP2RAGE.json'`, can take the place of `seq`.
+parameters; there the inv-1 sidecar, e.g. `'sub-01_inv-1_MP2RAGE.json'`, can take the place of `sequence`.
 
 ### B1+ correction with a Sa2RAGE
 
@@ -120,12 +120,13 @@ coregisters to the MP2RAGE series. SPM reads no `.nii.gz`, so the coregistration
 
 ```matlab
 % B1+ from the Sa2RAGE
-nSlicesB1 = 48;  PFB1 = 6/8;                          % the Sa2RAGE protocol of the papers
-seqB1     = struct('TR', 2.4, 'TI', [0.055 1.88], 'FA', [4 11], 'ES', 0.00218, ...
-               'nPart', nSlicesB1 * [PFB1 - 0.5, 0.5]);
+nSlicesB1        = 48;                                 % the Sa2RAGE protocol of the papers
+partialFourierB1 = 6/8;
+sequenceB1       = struct('TR', 2.4, 'TI', [0.055 1.88], 'FA', [4 11], 'ES', 0.00218, ...
+                          'nPart', nSlicesB1 * [partialFourierB1 - 0.5, 0.5]);
 [S1, infoB1] = atr.read_image('sub-01_inv-1_part-mag_TB1SRGE.nii.gz');
 S2           = atr.read_image('sub-01_inv-2_part-mag_TB1SRGE.nii.gz');
-[B1, headB1] = atr.sa2rage_b1(S1, S2, seqB1, 'ScannerUNI', atr.read_image('sub-01_UNI_TB1SRGE.nii.gz'));
+[B1, headB1] = atr.sa2rage_b1(S1, S2, sequenceB1, 'ScannerUNI', atr.read_image('sub-01_UNI_TB1SRGE.nii.gz'));
 atr.write_image('out/sa2rage_B1.nii', single(B1), infoB1);
 atr.write_image('out/sa2rage_head.nii', single(headB1), infoB1);
 atr.write_image('out/sa2rage_inv2.nii', single(S2), infoB1);
@@ -136,7 +137,7 @@ atr.write_image('out/mp2rage_inv2.nii', single(I2), info);
 [B1, valid] = atr.b1_to_target('out/mp2rage_inv2.nii', 'out/sa2rage_inv2.nii', ...
                                'out/sa2rage_B1.nii', 'out/sa2rage_head.nii');
 atr.write_image('out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', single(B1 .* valid), info);
-atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', seq, 'out/sub-01', ...
+atr.r1_map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', sequence, 'out/sub-01', ...
     'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz');
 ```
 
@@ -153,7 +154,7 @@ magnetisation transfer in the readout, give your own line (below).
 With `'Eta'`, R1 and eta are solved together in every voxel, with or without a B1+ map:
 
 ```matlab
-atr.r1map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', seq, 'out/sub-01', ...
+atr.r1_map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', sequence, 'out/sub-01', ...
     'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', ...
     'Eta', atr.eta_line());
 ```
@@ -164,9 +165,9 @@ This writes `out/sub-01_desc-ATR1DEtaR1_R1map.nii.gz` and the eta used per voxel
 An own line is given by its values at two R1 values or by its coefficients:
 
 ```matlab
-line = atr.eta_line('Anchors', {[0.3 1.1], [0.96 0.80]});     % eta 0.96 at R1 = 0.3 s^-1, 0.80 at 1.1 s^-1
-line = atr.eta_line('Coefficients', [1.02 -0.20]);           % intercept, slope [s]
-line.eta([0.3 0.7 1.1])                                      % eta of CSF, GM, WM
+etaLine = atr.eta_line('Anchors', {[0.3 1.1], [0.96 0.80]});     % eta 0.96 at R1 = 0.3 s^-1, 0.80 at 1.1 s^-1
+etaLine = atr.eta_line('Coefficients', [1.02 -0.20]);           % intercept, slope [s]
+etaLine.eta([0.3 0.7 1.1])                                      % eta of CSF, GM, WM
 ```
 
 To calibrate the line, scan one subject with two or more protocols that differ in their sensitivity to eta (TI,
@@ -175,29 +176,31 @@ flip angles or TR), each with its tissue maps and B1+ map in its own grid (as `a
 the line through these three anchors:
 
 ```matlab
-d    = 'derivatives/atr-toolbox/sub-01/ses-1/anat/sub-01_ses-1_acq-';
-a    = 'sub-01/ses-1/anat/sub-01_ses-1_acq-';
-prot = {'A900', 'B900', 'C900'};
-for k = 1:numel(prot)
-    s(k) = struct( ...
-        'inv1', {{[a prot{k} '_inv-1_part-real_MP2RAGE.nii.gz'], [a prot{k} '_inv-1_part-imag_MP2RAGE.nii.gz']}}, ...
-        'inv2', {{[a prot{k} '_inv-2_part-real_MP2RAGE.nii.gz'], [a prot{k} '_inv-2_part-imag_MP2RAGE.nii.gz']}}, ...
-        'seq',  [a prot{k} '_inv-1_MP2RAGE.json'], ...             % or a struct, as above
-        'GM',   [d prot{k} '_label-GM_probseg.nii.gz'], ...
-        'WM',   [d prot{k} '_label-WM_probseg.nii.gz'], ...
-        'CSF',  [d prot{k} '_label-CSF_probseg.nii.gz'], ...
-        'B1',   [d prot{k} '_desc-B1inMP2RAGE_TB1map.nii.gz']);
+derivativePrefix = 'derivatives/atr-toolbox/sub-01/ses-1/anat/sub-01_ses-1_acq-';
+rawPrefix        = 'sub-01/ses-1/anat/sub-01_ses-1_acq-';
+protocolNames    = {'A900', 'B900', 'C900'};
+for iProtocol = 1:numel(protocolNames)
+    raw               = [rawPrefix protocolNames{iProtocol}];
+    derivative        = [derivativePrefix protocolNames{iProtocol}];
+    series(iProtocol) = struct( ...
+        'inv1', {{[raw '_inv-1_part-real_MP2RAGE.nii.gz'], [raw '_inv-1_part-imag_MP2RAGE.nii.gz']}}, ...
+        'inv2', {{[raw '_inv-2_part-real_MP2RAGE.nii.gz'], [raw '_inv-2_part-imag_MP2RAGE.nii.gz']}}, ...
+        'seq',  [raw '_inv-1_MP2RAGE.json'], ...                   % or a struct, as above
+        'GM',   [derivative '_label-GM_probseg.nii.gz'], ...
+        'WM',   [derivative '_label-WM_probseg.nii.gz'], ...
+        'CSF',  [derivative '_label-CSF_probseg.nii.gz'], ...
+        'B1',   [derivative '_desc-B1inMP2RAGE_TB1map.nii.gz']);
 end
-[anchors, line] = atr.calibrate_eta(s);     % anchors: R1 and eta per tissue, with leave-one-protocol-out ranges
-atr.r1map(..., 'Eta', line);
+[anchors, etaLine] = atr.calibrate_eta(series);     % anchors: R1 and eta per tissue, with leave-one-protocol-out ranges
+atr.r1_map(..., 'Eta', etaLine);
 ```
 
 With several subjects, pool their anchors and fit one line, as in the paper:
 
 ```matlab
-A    = [anchors1; anchors2; anchors3];
-p    = polyfit(A.R1, A.eta, 1);
-line = atr.eta_line('Coefficients', [p(2) p(1)]);
+pooled       = [anchors1; anchors2; anchors3];
+coefficients = polyfit(pooled.R1, pooled.eta, 1);
+etaLine         = atr.eta_line('Coefficients', [coefficients(2) coefficients(1)]);
 ```
 
 ### A whole BIDS data set
@@ -222,7 +225,7 @@ help text.
 | `atr.sequence` | sequence parameters from the BIDS sidecars (or a struct) |
 | `atr.signal` | closed-form MP2RAGE signals (Sa2RAGE: saturation instead of inversion) |
 | `atr.contrasts` | UNI, DSR and ATR from complex images or from the scanner's UNI |
-| `atr.lut` | look-up table with the valid branches |
+| `atr.lookup_table` | look-up table with the valid branches |
 | `atr.lookup` | R1 from the contrasts: UNI 1D, weighted 2D, ATR 1D; B1+; constant eta or eta(R1) |
 | `atr.eta_line` | the eta(R1) line: calibrated default or own anchors |
 | `atr.calibrate_eta` | the eta(R1) line from two or more protocols of one subject (anchors in CSF, GM and WM) |
@@ -232,7 +235,7 @@ help text.
 | `atr.segment_r1` | GM, WM and CSF maps from an R1 map (SPM) |
 | `atr.nlm_filter`, `atr.nlm_match` | NLM filter of an R1 map, and the strength that gives a chosen WM noise |
 | `atr.read_image`, `atr.write_image` | NIfTI with scaling; float32 output with the input geometry |
-| `atr.bids`, `atr.r1map`, `atr.run_bids` | file-level entry points |
+| `atr.bids`, `atr.r1_map`, `atr.run_bids` | file-level entry points |
 | `atr.recon_mp2rage` | optional: complex reconstruction with retroMoCoBox (`recon_patch/`, GPL-3) |
 | `atr.version` | toolbox version, written to every derivative's JSON |
 

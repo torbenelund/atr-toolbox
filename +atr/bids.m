@@ -1,4 +1,4 @@
-function series = bids(root, opts)
+function series = bids(root, options)
 %BIDS Find the MP2RAGE series and the Sa2RAGE B1+ acquisitions of a BIDS data set.
 %   series = atr.bids(root) lists every MP2RAGE series in root/sub-*/[ses-*/]anat and returns a struct array with
 %     subject, session   e.g. 'sub-01', 'ses-1' (session '' when the data set has no sessions)
@@ -17,52 +17,53 @@ function series = bids(root, opts)
 %     'Acq'        acq labels to include (default all)
 %
 %   Example
-%     s = atr.bids('/data/ds-atr-mp2rage', 'Subjects', {'sub-02'});
+%     series = atr.bids('/data/ds-atr-mp2rage', 'Subjects', {'sub-02'});
 %     I1 = atr.read_image(s(1).inv1);
 %
-%   See also atr.run_bids, atr.r1map, atr.sequence.
+%   See also atr.run_bids, atr.r1_map, atr.sequence.
 
 % Torben Ellegaard Lund
 % Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
 
 arguments
     root (1, :) char
-    opts.Subjects cell = {}
-    opts.Sessions cell = {}
-    opts.Acq cell      = {}
+    options.Subjects cell = {}
+    options.Sessions cell = {}
+    options.Acq cell      = {}
 end
 
 % --- every inv-1 sidecar of an MP2RAGE series ---
 files  = dir(fullfile(root, 'sub-*', '**', 'anat', '*_inv-1_*MP2RAGE.json'));
 series = struct('subject', {}, 'session', {}, 'acq', {}, 'stem', {}, 'folder', {}, 'inv1', {}, 'inv2', {}, ...
     'uni', {}, 'sidecar', {}, 'sa2rage', {});
-for f = files'
+for entry = files'
     % entities of the file name
-    sub = entity(f.name, 'sub');
-    ses = entity(f.name, 'ses');
-    acq = entity(f.name, 'acq');
-    if ~keep(sub, opts.Subjects) || ~keep(ses, opts.Sessions) || ~keep(acq, opts.Acq)
+    subject     = entity(entry.name, 'sub');
+    session     = entity(entry.name, 'ses');
+    acquisition = entity(entry.name, 'acq');
+    if ~keep(subject, options.Subjects) || ~keep(session, options.Sessions) || ~keep(acquisition, options.Acq)
         continue
     end
-    s.subject = ['sub-' sub];
-    s.session = prefixed('ses-', ses);
-    s.acq     = acq;
-    s.stem    = strjoin([{s.subject}, nonempty({s.session, prefixed('acq-', acq)})], '_');
-    s.folder  = strjoin(nonempty({s.subject, s.session}), '/');
+    s.subject = ['sub-' subject];
+    s.session = prefixed('ses-', session);
+    s.acq     = acquisition;
+    s.stem    = strjoin([{s.subject}, non_empty({s.session, prefixed('acq-', acquisition)})], '_');
+    s.folder  = strjoin(non_empty({s.subject, s.session}), '/');
 
     % complex images (part-real/imag), or magnitude images with the scanner's UNI
-    image = @(inv, part) fullfile(f.folder, sprintf('%s_inv-%d%s_MP2RAGE.nii.gz', s.stem, inv, part));
-    if isfile(image(1, '_part-real'))
-        s.inv1 = {image(1, '_part-real'), image(1, '_part-imag')};
-        s.inv2 = {image(2, '_part-real'), image(2, '_part-imag')};
+    imageFile = @(inversion, part) fullfile(entry.folder, ...
+        sprintf('%s_inv-%d%s_MP2RAGE.nii.gz', s.stem, inversion, part));
+    if isfile(imageFile(1, '_part-real'))
+        s.inv1 = {imageFile(1, '_part-real'), imageFile(1, '_part-imag')};
+        s.inv2 = {imageFile(2, '_part-real'), imageFile(2, '_part-imag')};
         s.uni  = '';
     else
-        s.inv1 = first_existing({image(1, '_part-mag'), image(1, '')});
-        s.inv2 = first_existing({image(2, '_part-mag'), image(2, '')});
-        s.uni  = fullfile(f.folder, [s.stem '_UNIT1.nii.gz']);
+        s.inv1 = first_existing({imageFile(1, '_part-mag'), imageFile(1, '')});
+        s.inv2 = first_existing({imageFile(2, '_part-mag'), imageFile(2, '')});
+        s.uni  = fullfile(entry.folder, [s.stem '_UNIT1.nii.gz']);
     end
 
-    s.sidecar = fullfile(f.folder, f.name);
+    s.sidecar = fullfile(entry.folder, entry.name);
 
     % the session's Sa2RAGE (main acquisition, no acq label)
     s.sa2rage = sa2rage_files(root, s);
@@ -70,51 +71,52 @@ for f = files'
 end
 end
 
-function s2 = sa2rage_files(root, s)
+function s2 = sa2rage_files(root, series)
 % Complex Sa2RAGE images of the session in fmap/, or [] when there are none.
-stem  = strjoin([{s.subject}, nonempty({s.session})], '_');
-d     = fullfile(root, s.folder, 'fmap');
-image = @(inv, part) fullfile(d, sprintf('%s_inv-%d_part-%s_TB1SRGE.nii.gz', stem, inv, part));
-if ~isfile(image(1, 'real'))
+stem      = strjoin([{series.subject}, non_empty({series.session})], '_');
+folder    = fullfile(root, series.folder, 'fmap');
+imageFile = @(inversion, part) fullfile(folder, sprintf('%s_inv-%d_part-%s_TB1SRGE.nii.gz', stem, inversion, part));
+if ~isfile(imageFile(1, 'real'))
     s2 = [];
     return
 end
-s2 = struct('inv1', {{image(1, 'real'), image(1, 'imag')}}, 'inv2', {{image(2, 'real'), image(2, 'imag')}}, ...
-    'sidecar', fullfile(d, sprintf('%s_inv-1_TB1SRGE.json', stem)), 'stem', stem);
+s2 = struct('inv1', {{imageFile(1, 'real'), imageFile(1, 'imag')}}, ...
+    'inv2', {{imageFile(2, 'real'), imageFile(2, 'imag')}}, ...
+    'sidecar', fullfile(folder, sprintf('%s_inv-1_TB1SRGE.json', stem)), 'stem', stem);
 end
 
-function v = entity(name, key)
+function value = entity(name, key)
 % Value of a BIDS entity in a file name ('' when absent).
-t = regexp(name, ['(?:^|_)' key '-([a-zA-Z0-9]+)'], 'tokens', 'once');
-v = '';
-if ~isempty(t)
-    v = t{1};
+match = regexp(name, ['(?:^|_)' key '-([a-zA-Z0-9]+)'], 'tokens', 'once');
+value = '';
+if ~isempty(match)
+    value = match{1};
 end
 end
 
-function ok = keep(value, wanted)
+function isKept = keep(value, wanted)
 % True when no selection is given or the value (with or without its prefix) is selected.
-ok = isempty(wanted) || any(strcmp(value, wanted)) || any(endsWith(wanted, ['-' value]));
+isKept = isempty(wanted) || any(strcmp(value, wanted)) || any(endsWith(wanted, ['-' value]));
 end
 
-function p = prefixed(prefix, value)
+function prefixedValue = prefixed(prefix, value)
 % 'ses-1' from '1', '' from ''.
-p = '';
+prefixedValue = '';
 if ~isempty(value)
-    p = [prefix value];
+    prefixedValue = [prefix value];
 end
 end
 
-function c = nonempty(c)
+function cells = non_empty(cells)
 % Drop empty strings from a cell.
-c = c(~cellfun(@isempty, c));
+cells = cells(~cellfun(@isempty, cells));
 end
 
-function f = first_existing(candidates)
+function file = first_existing(candidates)
 % The first file that exists (error if none).
 k = find(cellfun(@isfile, candidates), 1);
 if isempty(k)
     error('atr:bids', 'None of these files exists: %s', strjoin(candidates, ', '));
 end
-f = candidates{k};
+file = candidates{k};
 end

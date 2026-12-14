@@ -1,4 +1,4 @@
-function files = recon_mp2rage(rawFile, outPrefix, opts)
+function files = recon_mp2rage(rawFile, outPrefix, options)
 %RECON_MP2RAGE Complex, FatNav motion-corrected INV1/INV2 images of an MP2RAGE or Sa2RAGE series (optional).
 %   files = atr.recon_mp2rage(rawFile, outPrefix) reconstructs the Siemens raw data rawFile (twix, read only) with
 %   retroMoCoBox (Gallichan): GRAPPA, zero-filled partial Fourier, FatNav motion correction and the 'lowres' coil
@@ -41,257 +41,272 @@ function files = recon_mp2rage(rawFile, outPrefix, opts)
 arguments
     rawFile (1, :) char
     outPrefix (1, :) char
-    opts.Kind (1, :) char {mustBeMember(opts.Kind, {'MP2RAGE', 'TB1SRGE'})} = 'MP2RAGE'
-    opts.RetroMoCoBox (1, :) char
-    opts.MIRT (1, :) char
-    opts.SPM (1, :) char
-    opts.MotionPrefix (1, :) char     = ''
-    opts.WorkDir (1, :) char          = ''
-    opts.FatNavRes_mm (1, 1) double   = 4
-    opts.RamLevel (1, :) char         = 'highRAM'
-    opts.ParpoolSize double           = []
-    opts.GrappaThreads (1, 1) logical = true
-    opts.GrappaSolver (1, :) char {mustBeMember(opts.GrappaSolver, {'normal', 'pinv'})} = 'normal'
-    opts.Metal (1, 1) logical      = false
-    opts.Compress (1, 1) logical   = true
-    opts.HeaderOnly (1, 1) logical = false
+    options.Kind (1, :) char {mustBeMember(options.Kind, {'MP2RAGE', 'TB1SRGE'})}             = 'MP2RAGE'
+    options.RetroMoCoBox (1, :) char
+    options.MIRT (1, :) char
+    options.SPM (1, :) char
+    options.MotionPrefix (1, :) char     = ''
+    options.WorkDir (1, :) char          = ''
+    options.FatNavRes_mm (1, 1) double   = 4
+    options.RamLevel (1, :) char         = 'highRAM'
+    options.ParpoolSize double           = []
+    options.GrappaThreads (1, 1) logical = true
+    options.GrappaSolver (1, :) char {mustBeMember(options.GrappaSolver, {'normal', 'pinv'})} = 'normal'
+    options.Metal (1, 1) logical      = false
+    options.Compress (1, 1) logical   = true
+    options.HeaderOnly (1, 1) logical = false
 end
 
 % --- retroMoCoBox, SPM, MIRT and the patch (first on the path) ---
 root = fileparts(fileparts(mfilename('fullpath')));
-addpath(genpath(opts.RetroMoCoBox));
+addpath(genpath(options.RetroMoCoBox));
 
 % --- header only: geometry and sidecars without reconstruction ---
-if opts.HeaderOnly
-    hdr          = twix_hdr_lastmeas(rawFile);
-    files.affine = retromocobox_affine(hdr);
-    for inv = 1:2
-        files.(sprintf('sidecar%d', inv)) = bids_sidecar(hdr, inv, opts.Kind, retroMocoBoxVersion(), opts.FatNavRes_mm);
+if options.HeaderOnly
+    header       = twix_hdr_lastmeas(rawFile);
+    files.affine = retromocobox_affine(header);
+    for inversion = 1:2
+        files.(sprintf('sidecar%d', inversion)) = bids_sidecar(header, inversion, options.Kind, ...
+            retroMocoBoxVersion(), options.FatNavRes_mm);
     end
     return
 end
-addpath(opts.SPM);
-addpath(fullfile(root, 'recon_patch'), opts.MIRT, '-begin');
+addpath(options.SPM);
+addpath(fullfile(root, 'recon_patch'), options.MIRT, '-begin');
 assert(exist('interp3_table_adj_mex', 'file') == 3, 'atr:recon', 'MIRT MEX files not found for %s.', mexext);
 assert(contains(which('reconstructSiemensMPRAGEvolume'), 'recon_patch'), 'atr:recon', ...
     'The patched reconstructSiemensMPRAGEvolume is not first on the path.');
 
 % --- working folder ---
-work = opts.WorkDir;
+work = options.WorkDir;
 if isempty(work)
     work = tempname;
 end
-if ~exist(work, 'dir'), mkdir(work); end
+if ~exist(work, 'dir')
+    mkdir(work);
+end
 [~, tag] = fileparts(outPrefix);
 
 % --- retroMoCoBox settings ---
-rp = getDefaultReconPars(opts.RamLevel);
-if ~isempty(opts.ParpoolSize)
-    rp.parpoolSize = opts.ParpoolSize;
+reconParameters = getDefaultReconPars(options.RamLevel);
+if ~isempty(options.ParpoolSize)
+    reconParameters.parpoolSize = options.ParpoolSize;
 end
-rp.bZipNIFTIs              = 0;
-rp.rawDataFile             = rawFile;
-rp.outRoot                 = work;
-rp.tempRoot                = work;
-rp.outFolderPrefix         = tag;
-rp.coilCombineMethod       = 'lowres';
-rp.FatNavRes_mm            = opts.FatNavRes_mm;
-rp.bApplyFatNavNeckMasking = 0;                         % retroMoCoBox's neck mask exists only for 2 mm FatNavs
+reconParameters.bZipNIFTIs        = 0;
+reconParameters.rawDataFile       = rawFile;
+reconParameters.outRoot           = work;
+reconParameters.tempRoot          = work;
+reconParameters.outFolderPrefix   = tag;
+reconParameters.coilCombineMethod = 'lowres';
+reconParameters.FatNavRes_mm      = options.FatNavRes_mm;
+% retroMoCoBox's neck mask exists only for 2 mm FatNavs
+reconParameters.bApplyFatNavNeckMasking = 0;
 
 % --- options of the patch: retroMoCoBox rejects unknown reconPars fields, so they go through root appdata ---
-setappdata(groot, 'atrUseMetal', opts.Metal);
-setappdata(groot, 'atrGrappaThreads', opts.GrappaThreads);
-setappdata(groot, 'atrGrappaSolve', opts.GrappaSolver);
+setappdata(groot, 'atrUseMetal', options.Metal);
+setappdata(groot, 'atrGrappaThreads', options.GrappaThreads);
+setappdata(groot, 'atrGrappaSolve', options.GrappaSolver);
 setappdata(groot, 'atrExportMotion', false);
 cleanApp = onCleanup(@() cellfun(@(n) rmappdata(groot, n), ...
     {'atrUseMetal', 'atrGrappaThreads', 'atrGrappaSolve', 'atrExportMotion'}));
-reconstructSiemensMP2RAGEwithFatNavs(rp);
+reconstructSiemensMP2RAGEwithFatNavs(reconParameters);
 clear cleanApp
 
 % --- the newest output folder of this series ---
-d           = dir(fullfile(work, [tag '_*']));
-d           = d([d.isdir]);
-[~, newest] = max([d.datenum]);
-reconDir    = fullfile(d(newest).folder, d(newest).name);
+existing    = dir(fullfile(work, [tag '_*']));
+existing    = existing([existing.isdir]);
+[~, newest] = max([existing.datenum]);
+reconFolder = fullfile(existing(newest).folder, existing(newest).name);
 
 % --- complex images with the voxel-to-world matrix from the raw-data header ---
-hdr       = twix_hdr_lastmeas(rawFile);
-[M, dims] = retromocobox_affine(hdr);
-outDir    = fileparts(outPrefix);
-if ~isempty(outDir) && ~exist(outDir, 'dir'), mkdir(outDir); end
-for inv = 1:2
+header               = twix_hdr_lastmeas(rawFile);
+[affine, dimensions] = retromocobox_affine(header);
+outputFolder         = fileparts(outPrefix);
+if ~isempty(outputFolder) && ~exist(outputFolder, 'dir')
+    mkdir(outputFolder);
+end
+for inversion = 1:2
     for part = {'real', 'imag'}
-        src = fullfile(reconDir, 'complex', sprintf('moco_inv-%d_part-%s.nii', inv, part{1}));
-        dst = sprintf('%s_inv-%d_part-%s_%s.nii', outPrefix, inv, part{1}, opts.Kind);
-        movefile(src, dst);
-        V = spm_vol(dst);
-        assert(isequal(V.dim, dims(:)'), 'atr:recon', 'Dimension mismatch in %s.', dst);
-        spm_get_space(dst, M);
+        source      = fullfile(reconFolder, 'complex', sprintf('moco_inv-%d_part-%s.nii', inversion, part{1}));
+        destination = sprintf('%s_inv-%d_part-%s_%s.nii', outPrefix, inversion, part{1}, options.Kind);
+        movefile(source, destination);
+        writtenVolume = spm_vol(destination);
+        assert(isequal(writtenVolume.dim, dimensions(:)'), 'atr:recon', 'Dimension mismatch in %s.', destination);
+        spm_get_space(destination, affine);
         % optional compression
-        if opts.Compress
-            gzip(dst);
-            delete(dst);
-            dst = [dst '.gz'];
+        if options.Compress
+            gzip(destination);
+            delete(destination);
+            destination = [destination '.gz'];
         end
-        files.(sprintf('inv%d_%s', inv, part{1})) = dst;
+        files.(sprintf('inv%d_%s', inversion, part{1})) = destination;
     end
 end
 
 % --- BIDS sidecars (one per inversion) ---
-for inv = 1:2
-    files.(sprintf('sidecar%d', inv)) = sprintf('%s_inv-%d_%s.json', outPrefix, inv, opts.Kind);
-    side = bids_sidecar(hdr, inv, opts.Kind, rp.retroMocoBoxVersion, opts.FatNavRes_mm);
-    writelines(jsonencode(side, 'PrettyPrint', true), files.(sprintf('sidecar%d', inv)));
+for inversion = 1:2
+    files.(sprintf('sidecar%d', inversion)) = sprintf('%s_inv-%d_%s.json', outPrefix, inversion, options.Kind);
+    side = bids_sidecar(header, inversion, options.Kind, reconParameters.retroMocoBoxVersion, options.FatNavRes_mm);
+    writelines(jsonencode(side, 'PrettyPrint', true), files.(sprintf('sidecar%d', inversion)));
 end
 
 % --- FatNav transforms (MP2RAGE only) ---
-motion = dir(fullfile(reconDir, 'motion_parameters_spm_*.mat'));
-if ~isempty(motion) && strcmp(opts.Kind, 'MP2RAGE')
-    m   = load(fullfile(motion(1).folder, motion(1).name), 'MPos', 'fitpars');
-    out = struct('Description', ['FatNav rigid transforms (4 x 4, one per navigator, retroMoCoBox MPos.mats) ' ...
-        'and fit parameters (translations mm, rotations deg)'], 'mats', permute(m.MPos.mats, [3 1 2]), ...
-        'fitpars', m.fitpars');
-    motionPrefix = opts.MotionPrefix;
+motion = dir(fullfile(reconFolder, 'motion_parameters_spm_*.mat'));
+if ~isempty(motion) && strcmp(options.Kind, 'MP2RAGE')
+    motionData   = load(fullfile(motion(1).folder, motion(1).name), 'MPos', 'fitpars');
+    output = struct('Description', ['FatNav rigid transforms (4 x 4, one per navigator, retroMoCoBox MPos.mats) ' ...
+        'and fit parameters (translations mm, rotations deg)'], 'mats', permute(motionData.MPos.mats, [3 1 2]), ...
+        'fitpars', motionData.fitpars');
+    motionPrefix = options.MotionPrefix;
     if isempty(motionPrefix)
         motionPrefix = outPrefix;
     end
-    if ~exist(fileparts(motionPrefix), 'dir'), mkdir(fileparts(motionPrefix)); end
+    if ~exist(fileparts(motionPrefix), 'dir')
+        mkdir(fileparts(motionPrefix));
+    end
     files.motion = [motionPrefix '_desc-FatNav_motion.json'];
-    writelines(jsonencode(out), files.motion);
+    writelines(jsonencode(output), files.motion);
 end
 
 % --- retroMoCoBox's working output is not kept ---
-rmdir(reconDir, 's');
+rmdir(reconFolder, 's');
 end
 
-function out = bids_sidecar(hdr, inv, kind, version, fatNavRes)
+function output = bids_sidecar(header, inversion, kind, version, fatNavResolution)
 % BIDS sidecar of one inversion from the twix header: seconds and degrees, header facts, reconstruction.
-MY      = hdr.MeasYaps;
-sl      = MY.sSliceArray.asSlice{1};
-ks      = MY.sKSpace;
-pf      = containers.Map({1, 2, 4, 8, 16}, {0.5, 5 / 8, 0.75, 7 / 8, 1});
-pfSlice = pf(ks.ucSlicePartialFourier);
+measYaps = header.MeasYaps;
+slab     = measYaps.sSliceArray.asSlice{1};
+kSpace   = measYaps.sKSpace;
+partialFourierFraction = containers.Map({1, 2, 4, 8, 16}, {0.5, 5 / 8, 0.75, 7 / 8, 1});
+partialFourierSlice    = partialFourierFraction(kSpace.ucSlicePartialFourier);
 % --- scanner and sequence ---
-out                        = struct();
-out.MagneticFieldStrength  = 3;
-out.Manufacturer           = 'Siemens';
-out.ManufacturersModelName = 'Prisma_fit';
-out.ProtocolName           = MY.tProtocolName;
-out.PulseSequenceType      = kind;
-out.MRAcquisitionType      = '3D';
+output                        = struct();
+output.MagneticFieldStrength  = 3;
+output.Manufacturer           = 'Siemens';
+output.ManufacturersModelName = 'Prisma_fit';
+output.ProtocolName           = measYaps.tProtocolName;
+output.PulseSequenceType      = kind;
+output.MRAcquisitionType      = '3D';
 % --- timing and flip angles (ms -> s as in the published sidecars) ---
-out.RepetitionTimePreparation = MY.alTR{1} / 1e6;
-out.RepetitionTimeExcitation  = (hdr.Config.EchoSpacing / 1e3) / 1e3;
-TI                            = [MY.alTI{1} MY.alTI{2}] / 1e3;
-FA                            = [MY.adFlipAngleDegree{1} MY.adFlipAngleDegree{2}];
-out.InversionTime             = TI(inv) / 1e3;
-out.FlipAngle                 = FA(inv);
-out.EchoTime                  = (MY.alTE{1} / 1e3) / 1e3;
+output.RepetitionTimePreparation = measYaps.alTR{1} / 1e6;
+output.RepetitionTimeExcitation  = (header.Config.EchoSpacing / 1e3) / 1e3;
+TI = [measYaps.alTI{1} measYaps.alTI{2}] / 1e3;
+FA = [measYaps.adFlipAngleDegree{1} measYaps.adFlipAngleDegree{2}];
+output.InversionTime = TI(inversion) / 1e3;
+output.FlipAngle     = FA(inversion);
+output.EchoTime      = (measYaps.alTE{1} / 1e3) / 1e3;
 % --- acceleration, matrix, field of view ---
-out.ParallelReductionFactorInPlane = field(MY.sPat, 'lAccelFactPE', 1);
-out.PartialFourier                 = pfSlice;
-out.PartialFourierDirection        = 'partition';
-out.NumberShots                    = ks.lPartitions * pfSlice;
-out.AcquisitionMatrix              = [ks.lBaseResolution ks.lPhaseEncodingLines ks.lPartitions];
-out.FieldOfView_mm                 = [sl.dReadoutFOV sl.dPhaseFOV sl.dThickness];
-out.DwellTime                      = (MY.sRXSPEC.alDwellTime{1} / 1e3) / 1e6;
-out.TurboFactor                    = field(MY.sFastImaging, 'lTurboFactor', NaN);
-out.ExcitationMode                 = 'non-selective';
+output.ParallelReductionFactorInPlane = field(measYaps.sPat, 'lAccelFactPE', 1);
+output.PartialFourier          = partialFourierSlice;
+output.PartialFourierDirection = 'partition';
+output.NumberShots             = kSpace.lPartitions * partialFourierSlice;
+output.AcquisitionMatrix       = [kSpace.lBaseResolution kSpace.lPhaseEncodingLines kSpace.lPartitions];
+output.FieldOfView_mm          = [slab.dReadoutFOV slab.dPhaseFOV slab.dThickness];
+output.DwellTime               = (measYaps.sRXSPEC.alDwellTime{1} / 1e3) / 1e6;
+output.TurboFactor             = field(measYaps.sFastImaging, 'lTurboFactor', NaN);
+output.ExcitationMode          = 'non-selective';
 if strcmp(kind, 'TB1SRGE')
-    out.Preparation = 'saturation (InversionTime is the saturation delay)';
+    output.Preparation = 'saturation (InversionTime is the saturation delay)';
 else
-    out.InversionPulse = 'adiabatic';
+    output.InversionPulse = 'adiabatic';
 end
 % --- header facts that are not in the images (the raw data are not shared) ---
-pulses                              = MY.sTXSPEC.aRFPULSE;
-out.ReceiveCoilChannels             = numel(MY.sCoilSelectMeas.aRxCoilSelectData{1}.asList);
-out.TotalScanTime                   = MY.lTotalScanTimeSec;
-out.PreparationPulseAmplitude_V     = pulses{1}.flAmplitude;
-out.ExcitationPulseAmplitude_V      = pulses{end}.flAmplitude;
-out.TransmitterReferenceAmplitude_V = hdr.Dicom.flTransRefAmpl;
-out.ProtocolReferenceAmplitude_V    = MY.sTXSPEC.asNucleusInfo{1}.flReferenceAmplitude;
+pulses                              = measYaps.sTXSPEC.aRFPULSE;
+output.ReceiveCoilChannels         = numel(measYaps.sCoilSelectMeas.aRxCoilSelectData{1}.asList);
+output.TotalScanTime               = measYaps.lTotalScanTimeSec;
+output.PreparationPulseAmplitude_V = pulses{1}.flAmplitude;
+output.ExcitationPulseAmplitude_V  = pulses{end}.flAmplitude;
+output.TransmitterReferenceAmplitude_V = header.Dicom.flTransRefAmpl;
+output.ProtocolReferenceAmplitude_V    = measYaps.sTXSPEC.asNucleusInfo{1}.flReferenceAmplitude;
 % --- reconstruction ---
-out.Reconstruction = struct('Software', sprintf('retroMoCoBox %s with the ATR patch (complex coil combination)', ...
+output.Reconstruction = struct('Software', sprintf('retroMoCoBox %s with the ATR patch (complex coil combination)', ...
     version), 'CoilCombination', ['retroMoCoBox lowres: sum_c I_c conj(w_c)/sqrt(sum_c |w_c|^2), w_c = ' ...
     'low-res INV2 (Tukey, filterFrac 0.05), per series, same w for INV1 and INV2'], ...
-    'MotionCorrection', 'FatNav, retroMoCoBox', 'FatNavResolution_mm', fatNavRes, ...
+    'MotionCorrection', 'FatNav, retroMoCoBox', 'FatNavResolution_mm', fatNavResolution, ...
     'PartialFourierReconstruction', 'zero-fill (retroMoCoBox default)', ...
     'VoxelToWorld', 'from the raw-data header (slab orientation, in-plane rotation and position)');
 end
 
-function [M, Hxyz] = retromocobox_affine(hdr)
+function [affine, matrixXyz] = retromocobox_affine(header)
 % SPM voxel-to-world matrix (1-based voxels, RAS mm) of retroMoCoBox's volumes, from the raw-data header.
 % Slab normal sNormal (Siemens patient coordinates = DICOM LPS), in-plane rotation, FOV centre sPosition;
 % axis permutation as in retroMoCoBox's reconstructSiemensVolume, flipAxes_xyz [0 0 1]; offset of the FFT
 % centre [0 0 0.5] voxel (read, phase, slab), verified against scanner DICOM (0.9 mm data).
-MY = hdr.MeasYaps;
-sl = MY.sSliceArray.asSlice{1};
-n  = vec3(sl.sNormal);
-c  = [0 0 0]';
-if isfield(sl, 'sPosition'), c = vec3(sl.sPosition); end
-th = 0;
-if isfield(sl, 'dInPlaneRot'), th = sl.dInPlaneRot; end
+measYaps = header.MeasYaps;
+slab     = measYaps.sSliceArray.asSlice{1};
+normal   = vec3(slab.sNormal);
+centre   = [0 0 0]';
+if isfield(slab, 'sPosition')
+    centre = vec3(slab.sPosition);
+end
+inPlaneRotation = 0;
+if isfield(slab, 'dInPlaneRot')
+    inPlaneRotation = slab.dInPlaneRot;
+end
 % --- read and phase directions (Siemens GSL convention) ---
-allN            = [n(2) n(3) n(1)];
-baseOrientation = find(allN == max(allN), 1);           % 1 coronal, 2 transverse, 3 sagittal (retroMoCoBox)
-[~, cls]        = max(abs(n));                                 % 1 sag, 2 cor, 3 tra (Siemens)
-P0s             = {[-n(2) n(1) 0]', [n(2) -n(1) 0]', [0 n(3) -n(2)]'};
-P0              = P0s{cls} / norm(P0s{cls});
-R0              = cross(P0, n);
-phaseDir        = cos(th) * P0 + sin(th) * R0;
-readDir         = -sin(th) * P0 + cos(th) * R0;
+normalReordered            = [normal(2) normal(3) normal(1)];
+% 1 coronal, 2 transverse, 3 sagittal (retroMoCoBox)
+baseOrientation       = find(normalReordered == max(normalReordered), 1);
+[~, orientationClass] = max(abs(normal));                                 % 1 sag, 2 cor, 3 tra (Siemens)
+P0s            = {[-normal(2) normal(1) 0]', [normal(2) -normal(1) 0]', [0 normal(3) -normal(2)]'};
+P0             = P0s{orientationClass} / norm(P0s{orientationClass});
+R0             = cross(P0, normal);
+phaseDirection = cos(inPlaneRotation) * P0 + sin(inPlaneRotation) * R0;
+readDirection  = -sin(inPlaneRotation) * P0 + cos(inPlaneRotation) * R0;
 % --- axis permutation of retroMoCoBox ---
-perms       = {[2 3 1], [1 3 2]; [1 2 3], [2 1 3]; [3 2 1], [3 1 2]};
-permutedims = perms{baseOrientation, 1 + ((th * 180 / pi) >= 45)};
+axisOrders = {[2 3 1], [1 3 2]; [1 2 3], [2 1 3]; [3 2 1], [3 1 2]};
+axisOrder  = axisOrders{baseOrientation, 1 + ((inPlaneRotation * 180 / pi) >= 45)};
 % --- raw voxel (read, phase, slab) -> LPS ---
-Hrps   = [MY.sKSpace.lBaseResolution MY.sKSpace.lPhaseEncodingLines MY.sKSpace.lPartitions]';
-voxRps = [sl.dReadoutFOV sl.dPhaseFOV sl.dThickness]' ./ Hrps;
-A      = [readDir, -phaseDir, -n] * diag(voxRps);
-t      = c - A * (Hrps / 2 + 1 + [0 0 0.5]');
+matrixRps    = [measYaps.sKSpace.lBaseResolution measYaps.sKSpace.lPhaseEncodingLines measYaps.sKSpace.lPartitions]';
+voxelSizeRps = [slab.dReadoutFOV slab.dPhaseFOV slab.dThickness]' ./ matrixRps;
+A            = [readDirection, -phaseDirection, -normal] * diag(voxelSizeRps);
+translation  = centre - A * (matrixRps / 2 + 1 + [0 0 0.5]');
 % --- output voxel (x, y, z) -> raw voxel; z flipped (flipAxes_xyz [0 0 1]) ---
-Hxyz    = Hrps(permutedims);
-P       = zeros(4);
-P(4, 4) = 1;
-flip    = [0 0 1];
+matrixXyz         = matrixRps(axisOrder);
+permutation       = zeros(4);
+permutation(4, 4) = 1;
+flipAxes          = [0 0 1];
 for k = 1:3
-    a       = permutedims(k);
-    P(a, k) = 1 - 2 * flip(k);
-    P(a, 4) = flip(k) * (Hxyz(k) + 2);
+    axisIndex       = axisOrder(k);
+    permutation(axisIndex, k) = 1 - 2 * flipAxes(k);
+    permutation(axisIndex, 4) = flipAxes(k) * (matrixXyz(k) + 2);
 end
 % --- LPS -> RAS ---
-M = diag([-1 -1 1 1]) * [A t; 0 0 0 1] * P;
+affine = diag([-1 -1 1 1]) * [A translation; 0 0 0 1] * permutation;
 end
 
-function hdr = twix_hdr_lastmeas(filename)
+function header = twix_hdr_lastmeas(fileName)
 % Header of the last measurement of a multi-raid twix file (the image measurement; the first is AdjCoilSens).
 % retroMoCoBox's mapVBVD_hdrOnly returns the first header for every measurement. read_twix_hdr is from mapVBVD.
-fid       = fopen(filename, 'r', 'l', 'US-ASCII');
-closeFile = onCleanup(@() fclose(fid));
-fread(fid, 1, 'uint32');
-n = fread(fid, 1, 'uint32');                            % number of measurements
-fseek(fid, 8 + 152 * (n - 1) + 8, 'bof');
-offset = fread(fid, 1, 'uint64');                       % start of the last one
-fseek(fid, offset, 'bof');
-fread(fid, 1, 'uint32');
-hdr = read_twix_hdr(fid);
+fileId    = fopen(fileName, 'r', 'l', 'US-ASCII');
+closeFile = onCleanup(@() fclose(fileId));
+fread(fileId, 1, 'uint32');
+nMeasurements = fread(fileId, 1, 'uint32');                            % number of measurements
+fseek(fileId, 8 + 152 * (nMeasurements - 1) + 8, 'bof');
+offset = fread(fileId, 1, 'uint64');                       % start of the last one
+fseek(fileId, offset, 'bof');
+fread(fileId, 1, 'uint32');
+header = read_twix_hdr(fileId);
 end
 
-function v = vec3(s)
+function vector = vec3(coordinates)
 % [Sag; Cor; Tra] of a Siemens vector struct (missing components are 0).
-names = {'dSag', 'dCor', 'dTra'};
-v     = zeros(3, 1);
+names  = {'dSag', 'dCor', 'dTra'};
+vector = zeros(3, 1);
 for k = 1:3
-    if isfield(s, names{k}), v(k) = s.(names{k}); end
+    if isfield(coordinates, names{k})
+        vector(k) = coordinates.(names{k});
+    end
 end
 end
 
-function v = field(s, name, default)
+function value = field(structure, name, default)
 % A header field, or the default when it is absent.
-v = default;
-if isstruct(s) && isfield(s, name)
-    v = s.(name);
-    if iscell(v)
-        v = v{1};
+value = default;
+if isstruct(structure) && isfield(structure, name)
+    value = structure.(name);
+    if iscell(value)
+        value = value{1};
     end
 end
 end
