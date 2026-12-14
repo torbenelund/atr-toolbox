@@ -263,7 +263,7 @@ If you use the toolbox, please cite the paper(s) whose method you use, and the a
 * T. E. Lund, R. Sangill, M. S. Vinding. Lumping magnetisation transfer into the MP2RAGE inversion efficiency yields
   consistent R1 across protocols and resolutions.
   arXiv (to be added).
-* atr-toolbox, version (to be added), Zenodo, DOI (to be added).
+* atr-toolbox, version 1.0.0, Zenodo, DOI (to be added).
 
 ## Acknowledgements
 
