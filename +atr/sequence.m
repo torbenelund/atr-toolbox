@@ -1,7 +1,8 @@
 function seq = sequence(source, options)
 %SEQUENCE Sequence parameters of an MP2RAGE (or Sa2RAGE) series, as used by atr.signal.
 %   sequence = atr.sequence(source) reads the BIDS JSON sidecars of the two inversion images (a 1 x 2 cell of
-%   file names, or one file name ending in _inv-1_... whose _inv-2_ partner is found automatically).
+%   file names, or one file name ending in _inv-1_... whose _inv-2_ partner is found automatically; a _flip-1_ in it
+%   becomes _flip-2_).
 %   sequence = atr.sequence(source) builds the same struct from a struct with the fields TR, TI, FA, ES and nPart
 %   (or the BIDS-style fields below), e.g. for data without sidecars.
 %
@@ -36,7 +37,7 @@ end
 % --- sidecar files: find the inv-2 partner if only inv-1 is given ---
 files = cellstr(source);
 if isscalar(files)
-    files{2} = strrep(files{1}, '_inv-1_', '_inv-2_');
+    files{2} = strrep(strrep(files{1}, '_inv-1_', '_inv-2_'), '_flip-1_', '_flip-2_');   % flip-1/2 of a Sa2RAGE
 end
 s1 = jsondecode(fileread(files{1}));
 s2 = jsondecode(fileread(files{2}));

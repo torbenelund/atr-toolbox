@@ -125,10 +125,15 @@ outputFolder         = fileparts(outPrefix);
 if ~isempty(outputFolder) && ~exist(outputFolder, 'dir')
     mkdir(outputFolder);
 end
+% BIDS entities of the two images: inv-1/2, for a Sa2RAGE also flip-1/2
+inversionEntities = @(inversion) sprintf('_inv-%d', inversion);
+if strcmp(options.Kind, 'TB1SRGE')
+    inversionEntities = @(inversion) sprintf('_flip-%d_inv-%d', inversion, inversion);
+end
 for inversion = 1:2
     for part = {'real', 'imag'}
         source      = fullfile(reconFolder, 'complex', sprintf('moco_inv-%d_part-%s.nii', inversion, part{1}));
-        destination = sprintf('%s_inv-%d_part-%s_%s.nii', outPrefix, inversion, part{1}, options.Kind);
+        destination = sprintf('%s%s_part-%s_%s.nii', outPrefix, inversionEntities(inversion), part{1}, options.Kind);
         movefile(source, destination);
         writtenVolume = spm_vol(destination);
         assert(isequal(writtenVolume.dim, dimensions(:)'), 'atr:recon', 'Dimension mismatch in %s.', destination);
@@ -145,7 +150,8 @@ end
 
 % --- BIDS sidecars (one per inversion) ---
 for inversion = 1:2
-    files.(sprintf('sidecar%d', inversion)) = sprintf('%s_inv-%d_%s.json', outPrefix, inversion, options.Kind);
+    files.(sprintf('sidecar%d', inversion)) = sprintf('%s%s_%s.json', outPrefix, inversionEntities(inversion), ...
+        options.Kind);
     side = bids_sidecar(header, inversion, options.Kind, reconParameters.retroMocoBoxVersion, options.FatNavRes_mm);
     writelines(jsonencode(side, 'PrettyPrint', true), files.(sprintf('sidecar%d', inversion)));
 end

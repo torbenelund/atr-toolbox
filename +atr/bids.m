@@ -8,13 +8,17 @@ function series = bids(root, options)
 %     inv1, inv2         the images: a {real, imag} cell (complex data, part-real/part-imag) or a magnitude file
 %     uni                the scanner's UNI image (UNIT1) for magnitude data, '' for complex data
 %     sidecar            the JSON sidecar of inv-1 (inv-2 is found next to it by atr.sequence)
-%     sa2rage            the Sa2RAGE of the same session (fmap/*_TB1SRGE without an acq label), or [] if none:
-%                        a struct with inv1, inv2 ({real, imag} cells) and sidecar
+%     sa2rage            the Sa2RAGE of the same session, or [] if none: a struct with inv1, inv2 ({real, imag}
+%                        cells), sidecar and stem (the session stem, e.g. 'sub-01_ses-2', start of the derivative
+%                        names). The first of the 'Sa2RAGEAcq' labels with complex images in fmap/ is used; the
+%                        images are named *_flip-1_inv-1_part-real_TB1SRGE.nii.gz etc. (BIDS), or, without the
+%                        flip entity, *_inv-1_part-real_TB1SRGE.nii.gz
 %
 %   Options
 %     'Subjects'   subjects to include, e.g. {'sub-01'} (default all)
 %     'Sessions'   sessions to include (default all)
 %     'Acq'        acq labels to include (default all)
+%     'Sa2RAGEAcq' acq labels of the session's Sa2RAGE, tried in order ('' = no acq label; default {'', 'post'})
 %
 %   Example
 %     series = atr.bids('/data/ds-atr-mp2rage', 'Subjects', {'sub-02'});
@@ -29,7 +33,8 @@ arguments
     root (1, :) char
     options.Subjects cell = {}
     options.Sessions cell = {}
-    options.Acq cell      = {}
+    options.Acq cell        = {}
+    options.Sa2RAGEAcq cell = {'', 'post'}
 end
 
 % --- every inv-1 sidecar of an MP2RAGE series ---
@@ -65,24 +70,31 @@ for entry = files'
 
     s.sidecar = fullfile(entry.folder, entry.name);
 
-    % the session's Sa2RAGE (main acquisition, no acq label)
-    s.sa2rage = sa2rage_files(root, s);
+    % the session's Sa2RAGE (no acq label, or the first of 'Sa2RAGEAcq')
+    s.sa2rage = sa2rage_files(root, s, options.Sa2RAGEAcq);
     series(end + 1) = s; %#ok<AGROW>
 end
 end
 
-function s2 = sa2rage_files(root, series)
+function s2 = sa2rage_files(root, series, acquisitions)
 % Complex Sa2RAGE images of the session in fmap/, or [] when there are none.
-stem      = strjoin([{series.subject}, non_empty({series.session})], '_');
-folder    = fullfile(root, series.folder, 'fmap');
-imageFile = @(inversion, part) fullfile(folder, sprintf('%s_inv-%d_part-%s_TB1SRGE.nii.gz', stem, inversion, part));
-if ~isfile(imageFile(1, 'real'))
-    s2 = [];
-    return
+stem   = strjoin([{series.subject}, non_empty({series.session})], '_');
+folder = fullfile(root, series.folder, 'fmap');
+s2     = [];
+for acquisition = acquisitions
+    % BIDS names (flip and inv entities) first, then names without the flip entity
+    fileStem = strjoin([{stem}, non_empty({prefixed('acq-', acquisition{1})})], '_');
+    for flipEntity = {@(inversion) sprintf('_flip-%d', inversion), @(inversion) ''}
+        name      = @(inversion) sprintf('%s%s_inv-%d', fileStem, flipEntity{1}(inversion), inversion);
+        imageFile = @(inversion, part) fullfile(folder, sprintf('%s_part-%s_TB1SRGE.nii.gz', name(inversion), part));
+        if isfile(imageFile(1, 'real'))
+            s2 = struct('inv1', {{imageFile(1, 'real'), imageFile(1, 'imag')}}, ...
+                'inv2', {{imageFile(2, 'real'), imageFile(2, 'imag')}}, ...
+                'sidecar', fullfile(folder, [name(1) '_TB1SRGE.json']), 'stem', stem);
+            return
+        end
+    end
 end
-s2 = struct('inv1', {{imageFile(1, 'real'), imageFile(1, 'imag')}}, ...
-    'inv2', {{imageFile(2, 'real'), imageFile(2, 'imag')}}, ...
-    'sidecar', fullfile(folder, sprintf('%s_inv-1_TB1SRGE.json', stem)), 'stem', stem);
 end
 
 function value = entity(name, key)

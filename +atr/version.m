@@ -8,5 +8,5 @@ function versionText = version()
 % Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
 
 % --- set by hand at each release; the release tag on GitHub is 'v' followed by this text ---
-versionText = '1.0.0';
+versionText = '1.0.1';
 end

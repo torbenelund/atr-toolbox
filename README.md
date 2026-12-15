@@ -124,8 +124,8 @@ nSlicesB1        = 48;                                 % the Sa2RAGE protocol of
 partialFourierB1 = 6/8;
 sequenceB1       = struct('TR', 2.4, 'TI', [0.055 1.88], 'FA', [4 11], 'ES', 0.00218, ...
                           'nPart', nSlicesB1 * [partialFourierB1 - 0.5, 0.5]);
-[S1, infoB1] = atr.read_image('sub-01_inv-1_part-mag_TB1SRGE.nii.gz');
-S2           = atr.read_image('sub-01_inv-2_part-mag_TB1SRGE.nii.gz');
+[S1, infoB1] = atr.read_image('sub-01_flip-1_inv-1_part-mag_TB1SRGE.nii.gz');
+S2           = atr.read_image('sub-01_flip-2_inv-2_part-mag_TB1SRGE.nii.gz');
 [B1, headB1] = atr.sa2rage_b1(S1, S2, sequenceB1, 'ScannerUNI', atr.read_image('sub-01_UNI_TB1SRGE.nii.gz'));
 atr.write_image('out/sa2rage_B1.nii', single(B1), infoB1);
 atr.write_image('out/sa2rage_head.nii', single(headB1), infoB1);
@@ -205,8 +205,9 @@ etaLine         = atr.eta_line('Coefficients', [coefficients(2) coefficients(1)]
 
 ### A whole BIDS data set
 
-Complex MP2RAGE in `anat/` and Sa2RAGE as `fmap/*_TB1SRGE`, as in the data set of the papers. `atr.run_bids` takes
-the sequence parameters from the sidecars, so they must hold the fields `atr.recon_mp2rage` writes
+Complex MP2RAGE in `anat/` and Sa2RAGE as `fmap/*_flip-1_inv-1_TB1SRGE` and `*_flip-2_inv-2_TB1SRGE`, as in the
+data set of the papers (per session the Sa2RAGE without an acq label, or else `acq-post`; option `'Sa2RAGEAcq'`).
+`atr.run_bids` takes the sequence parameters from the sidecars, so they must hold the fields `atr.recon_mp2rage` writes
 (`RepetitionTimePreparation`, `InversionTime`, `FlipAngle`, `RepetitionTimeExcitation`, `AcquisitionMatrix`,
 `PartialFourier`):
 

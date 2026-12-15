@@ -14,7 +14,7 @@ function [B1, head, curve] = sa2rage_b1(I1, I2, sequence, options)
 %     'B1Grid'      B1+ grid of the curve (default (0.005:0.005:2.5)')
 %
 %   Example
-%     sequence = atr.sequence('sub-01_ses-1_inv-1_TB1SRGE.json');
+%     sequence = atr.sequence('sub-01_ses-1_flip-1_inv-1_TB1SRGE.json');
 %     B1 = atr.sa2rage_b1(I1, I2, sequence);
 %
 %   See also atr.b1_to_target, atr.signal.

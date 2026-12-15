@@ -15,6 +15,7 @@ function run_bids(root, options)
 %
 %   Options
 %     'Subjects', 'Sessions', 'Acq'  restrict the series (see atr.bids)
+%     'Sa2RAGEAcq'  acq labels of the session's Sa2RAGE, tried in order (default {'', 'post'}); see atr.bids
 %     'OutDir'      derivatives folder (default root/derivatives/atr-toolbox)
 %     'Methods'     look-ups at B1+ = 1 (default {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D'})
 %     'EtaLine'     function of the series struct that returns its eta(R1) line (default: atr.eta_line() for all)
@@ -41,6 +42,7 @@ arguments
     options.Subjects cell       = {}
     options.Sessions cell       = {}
     options.Acq cell            = {}
+    options.Sa2RAGEAcq cell     = {'', 'post'}
     options.OutDir (1, :) char  = fullfile(root, 'derivatives', 'atr-toolbox')
     options.Methods cell        = {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D'}
     options.EtaLine             = @(entry) atr.eta_line()
@@ -53,7 +55,8 @@ arguments
 end
 
 % --- the series, a scratch folder for SPM's uncompressed inputs, the dataset description ---
-series  = atr.bids(root, 'Subjects', options.Subjects, 'Sessions', options.Sessions, 'Acq', options.Acq);
+series  = atr.bids(root, 'Subjects', options.Subjects, 'Sessions', options.Sessions, 'Acq', options.Acq, ...
+    'Sa2RAGEAcq', options.Sa2RAGEAcq);
 scratch = tempname;
 mkdir(scratch);
 cleanup = onCleanup(@() rmdir(scratch, 's'));
