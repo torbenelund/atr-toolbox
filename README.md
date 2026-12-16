@@ -260,10 +260,10 @@ differs from the CPU filter by single-precision rounding only (at most 4e-6 s^-1
 If you use the toolbox, please cite the paper(s) whose method you use, and the archived release of the toolbox:
 
 * T. E. Lund, R. Sangill, M. S. Vinding. The arctan-ratio contrast: MP2RAGE R1 mapping without R1-nulling.
-  arXiv (to be added).
+  arXiv:[2612.24515](https://arxiv.org/abs/2612.24515) [physics.med-ph], 2026; doi:[10.48550/arXiv.2612.24515](https://doi.org/10.48550/arXiv.2612.24515).
 * T. E. Lund, R. Sangill, M. S. Vinding. Lumping magnetisation transfer into the MP2RAGE inversion efficiency yields
   consistent R1 across protocols and resolutions.
-  arXiv (to be added).
+  arXiv:[2612.24524](https://arxiv.org/abs/2612.24524) [physics.med-ph], 2026; doi:[10.48550/arXiv.2612.24524](https://doi.org/10.48550/arXiv.2612.24524).
 * atr-toolbox, version 1.0.1. Zenodo, doi:[10.5281/zenodo.25242163](https://doi.org/10.5281/zenodo.25242163)
   (all versions: doi:[10.5281/zenodo.25207924](https://doi.org/10.5281/zenodo.25207924)).
 

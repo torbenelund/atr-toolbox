@@ -38,6 +38,8 @@ references:
       - family-names: Vinding
         given-names: Mads Sloth
     year: 2026
+    doi: "10.48550/arXiv.2612.24515"
+    url: "https://arxiv.org/abs/2612.24515"
   - type: article
     title: "Lumping magnetisation transfer into the MP2RAGE inversion efficiency yields consistent R1 across protocols and resolutions"
     authors:
@@ -48,3 +50,5 @@ references:
       - family-names: Vinding
         given-names: Mads Sloth
     year: 2026
+    doi: "10.48550/arXiv.2612.24524"
+    url: "https://arxiv.org/abs/2612.24524"
