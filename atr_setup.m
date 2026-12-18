@@ -1,8 +1,15 @@
 function atr_setup(options)
 %ATR_SETUP Add atr-toolbox to the MATLAB path and check what it needs.
-%   atr_setup() adds the toolbox folder (the +atr package) to the path and checks the MATLAB release and the
-%   toolboxes used: Statistics and Machine Learning (prctile, knnsearch) and Image Processing (medfilt3, NLM).
-%   atr_setup('SPM', folder) also adds SPM25 (needed only for the B1+ coregistration and the segmentation).
+%   atr_setup()
+%   atr_setup('SPM', spmFolder)
+%
+%   Adds the toolbox folder (the +atr package) and metal/ to the path, and checks the MATLAB release (R2022a or
+%   later) and the toolboxes used: Statistics and Machine Learning (prctile, knnsearch) and Image Processing
+%   (medfilt3, the NLM filter). Missing ones give a warning. Nothing is returned.
+%
+%   Options
+%     'SPM'       folder of SPM25, added to the path (default '': none); needed only for the B1+ coregistration
+%                 and the segmentation
 %
 %   Example
 %     atr_setup('SPM', '/path/to/spm25');
@@ -20,18 +27,18 @@ end
 root = fileparts(mfilename('fullpath'));
 addpath(root, fullfile(root, 'metal'));
 
-% --- MATLAB release: arguments blocks and niftiread need R2021a or later; tested on R2025a ---
-if isMATLABReleaseOlderThan('R2021a')
-    warning('atr:setup', 'atr-toolbox is tested with MATLAB R2025a; this release is older than R2021a.');
+% --- MATLAB release: writelines needs R2022a or later; tested on R2025a ---
+if isMATLABReleaseOlderThan('R2022a')
+    warning('atr:setup', 'atr-toolbox needs MATLAB R2022a or later (tested with R2025a).');
 end
 
 % --- toolboxes ---
 needed = {'Statistics and Machine Learning Toolbox', 'prctile and knnsearch'; ...
     'Image Processing Toolbox', 'medfilt3 and the NLM filter'};
 installed = {ver().Name};
-for k = 1:size(needed, 1)
-    if ~any(strcmp(installed, needed{k, 1}))
-        warning('atr:setup', '%s is missing (used for %s).', needed{k, 1}, needed{k, 2});
+for iToolbox = 1:size(needed, 1)
+    if ~any(strcmp(installed, needed{iToolbox, 1}))
+        warning('atr:setup', '%s is missing (used for %s).', needed{iToolbox, 1}, needed{iToolbox, 2});
     end
 end
 

@@ -2,7 +2,7 @@
 % Changes: two 'ATR PATCH' blocks saving complex INV1/INV2 before abs(); 'ATR PATCH (motion export)' optionally
 % saving the per-line motion transforms (complex/atr_kspace_motion.mat); 'ATR PATCH (speed)' in the serial 'lowres'
 % combination (cached Tukey window, low-resolution weights reused for UNI; same result); and an 'ATR PATCH (Metal)' option
-% (getappdata(groot, 'atrUseMetal'), set by atr.recon_mp2rage) that runs the gridding of the motion-correcting NUFFT on the Apple GPU (serial branch).
+% (getappdata(groot, 'atrUseMetal'), set by atr.recon.reconstruct) that runs the gridding of the motion-correcting NUFFT on the Apple GPU (serial branch).
 % Modified by Torben Ellegaard Lund, 2026 (GPL-3, see recon_patch/LICENSE); original by Daniel Gallichan.
 function timingReport = reconstructSiemensMPRAGEvolume(twix_obj,reconPars)
 % function timingReport = reconstructSiemensMPRAGEvolume(twix_obj,reconPars)
@@ -750,7 +750,7 @@ if nFatNavs > 0
     % make it so that centre of k-space is not 'moved' (accounting for partial Fourier):
     fitMats_mm_toApply = recentre_affmats(fitMats_mm_toApply,kspaceCentre_rps(alignDim_rps));
     alignIndices = 1:hrps(alignDim_rps);
-    % ATR PATCH (motion export, optional: getappdata(groot, 'atrExportMotion'), set by atr.recon_mp2rage): the per-line
+    % ATR PATCH (motion export, optional: getappdata(groot, 'atrExportMotion'), set by atr.recon.reconstruct): the per-line
     % rigid transforms in the host RPS frame (mm), as applied by applyRetroMC_nufft, with what is needed to use
     % them elsewhere (e.g. the motion-aware unfolding of code/pe_unfold/matlab)
     if isappdata(groot, 'atrExportMotion') && getappdata(groot, 'atrExportMotion')

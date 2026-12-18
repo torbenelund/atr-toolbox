@@ -9,14 +9,18 @@ function output = atr_tukeyfilt3d(data, kc, w, isRadial)
 % Torben Ellegaard Lund
 % Copyright (C) 2026 Torben Ellegaard Lund. GPL-3 (part of recon_patch), see recon_patch/LICENSE.
 
-persistent key window
-volumeSize     = size(data);
-newKey = [volumeSize(1:3), kc, w, isRadial];
-if isempty(key) || ~isequal(key, newKey)
-    window = tukeyfilt3d(ones(volumeSize(1:3)), kc, w, isRadial);   % the window itself (ones .* Wxyz = Wxyz)
-    key    = newKey;
+% --- the window of the last size and parameters, rebuilt only when they change ---
+persistent windowKey window
+volumeSize = size(data);
+newKey     = [volumeSize(1:3), kc, w, isRadial];
+if isempty(windowKey) || ~isequal(windowKey, newKey)
+    % tukeyfilt3d of ones is the window itself
+    window    = tukeyfilt3d(ones(volumeSize(1:3)), kc, w, isRadial);
+    windowKey = newKey;
 end
-Wsz      = volumeSize;
-Wsz(1:3) = 1;
-output      = repmat(window, Wsz) .* data;
+
+% --- applied to every volume beyond the first three dimensions ---
+repeats      = volumeSize;
+repeats(1:3) = 1;
+output       = repmat(window, repeats) .* data;
 end

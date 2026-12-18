@@ -1,0 +1,45 @@
+{
+  "MagneticFieldStrength": 3,
+  "Manufacturer": "Siemens",
+  "ManufacturersModelName": "Prisma_fit",
+  "ProtocolName": "PRJ0591_MP2RAGE_fatnavs_W900_NSFast",
+  "PulseSequenceType": "MP2RAGE",
+  "MRAcquisitionType": "3D",
+  "RepetitionTimePreparation": 5,
+  "RepetitionTimeExcitation": 0.00726,
+  "InversionTime": 1.08,
+  "FlipAngle": 4,
+  "EchoTime": 0.00242,
+  "ParallelReductionFactorInPlane": 2,
+  "PartialFourier": 0.75,
+  "PartialFourierDirection": "partition",
+  "NumberShots": 144,
+  "AcquisitionMatrix": [
+    256,
+    240,
+    192
+  ],
+  "FieldOfView_mm": [
+    230,
+    215.625,
+    172.8
+  ],
+  "DwellTime": 1.09E-5,
+  "TurboFactor": 16,
+  "ExcitationMode": "non-selective",
+  "InversionPulse": "adiabatic",
+  "ReceiveCoilChannels": 32,
+  "TotalScanTime": 680,
+  "PreparationPulseAmplitude_V": 270,
+  "ExcitationPulseAmplitude_V": 54.158000946,
+  "TransmitterReferenceAmplitude_V": 267.201751,
+  "ProtocolReferenceAmplitude_V": 243.710998535,
+  "Reconstruction": {
+    "Software": "retroMoCoBox 1.0.2dev with the ATR patch (complex coil combination)",
+    "CoilCombination": "retroMoCoBox lowres: sum_c I_c conj(w_c)/sqrt(sum_c |w_c|^2), w_c = low-res INV2 (Tukey, filterFrac 0.05), per series, same w for INV1 and INV2",
+    "MotionCorrection": "FatNav, retroMoCoBox",
+    "FatNavResolution_mm": 4,
+    "PartialFourierReconstruction": "zero-fill (retroMoCoBox default)",
+    "VoxelToWorld": "from the raw-data header (slab orientation, in-plane rotation and position)"
+  }
+}

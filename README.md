@@ -20,11 +20,11 @@ and tables are in separate repositories and use a fixed release of this toolbox.
   version.
 * **BIDS in, BIDS derivatives out** with one call, `atr.run_bids`.
 * **Optional reconstruction** of complex, FatNav motion-corrected images from Siemens raw data with a patched
-  retroMoCoBox (`atr.recon_mp2rage`, GPL-3 part).
+  retroMoCoBox (`atr.recon.reconstruct`, GPL-3 part).
 
 ## Requirements
 
-* MATLAB R2021a or later (tested with R2025a), with the Statistics and Machine Learning Toolbox and the Image
+* MATLAB R2022a or later (tested with R2025a), with the Statistics and Machine Learning Toolbox and the Image
   Processing Toolbox.
 * [SPM25](https://www.fil.ion.ucl.ac.uk/spm/), only for the B1+ coregistration and the segmentation.
 * Optional: macOS on Apple Silicon for the Metal (Apple-GPU) code. The compiled MEX files are included; to rebuild
@@ -42,13 +42,16 @@ atr_setup('SPM', '/path/to/spm25');   % or with SPM
 
 `atr_setup` adds the toolbox and its `metal/` folder to the path and checks the MATLAB release and toolboxes; run it
 in every session, with or without SPM. Without SPM everything works except the functions that use it:
-`atr.b1_to_target` (B1+ coregistration), `atr.segment_r1` (segmentation), the steps of `atr.run_bids` that call
+`atr.b1.to_target` (B1+ coregistration), `atr.tissue.segment` (segmentation), the steps of `atr.run_bids` that call
 these two, and `spm_jsonread`/`spm_jsonwrite` in the sidecar example below; the first two stop with a message to
-run `atr_setup('SPM', folder)`. `atr.recon_mp2rage` takes the SPM folder as an option of its own.
+run `atr_setup('SPM', folder)`. `atr.recon.reconstruct` takes the SPM folder as an option of its own.
 
 ## Quick start
 
 The toolbox reads NIfTI images and writes NIfTI maps; every example below goes from files to files.
+
+A small demo data set (32 slices of a complex 0.9 mm MP2RAGE series) and a script that maps R1 with the four
+look-ups are in [`demo/`](demo/README.md); it needs no SPM and runs in a few seconds.
 
 ### Scanner images: magnitude and UNI
 
@@ -69,7 +72,7 @@ sequence       = struct( ...
     'nPart', nSlices * [partialFourier - 0.5, 0.5]);   % readouts before and after the k-space centre, here [48 96]
 ```
 
-`atr.sequence(sequence)` checks the struct and shows what the toolbox will use. Then:
+`atr.model.sequence(sequence)` checks the struct and shows what the toolbox will use. Then:
 
 ```matlab
 atr.r1_map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', sequence, 'out/sub-01', ...
@@ -110,8 +113,8 @@ atr.r1_map({'sub-01_inv-1_part-real_MP2RAGE.nii.gz', 'sub-01_inv-1_part-imag_MP2
           sequence, 'out/sub-01', 'Method', {'UNI1D', 'UNIw2D', 'DSRw2D', 'ATR1D'});
 ```
 
-Images reconstructed from the raw (twix) data with `atr.recon_mp2rage` come with sidecars that hold all the sequence
-parameters; there the inv-1 sidecar, e.g. `'sub-01_inv-1_MP2RAGE.json'`, can take the place of `sequence`.
+Images reconstructed from the raw (twix) data with `atr.recon.reconstruct` come with sidecars that hold all the
+sequence parameters; there the inv-1 sidecar, e.g. `'sub-01_inv-1_MP2RAGE.json'`, can take the place of `sequence`.
 
 ### B1+ correction with a Sa2RAGE
 
@@ -124,19 +127,19 @@ nSlicesB1        = 48;                                 % the Sa2RAGE protocol of
 partialFourierB1 = 6/8;
 sequenceB1       = struct('TR', 2.4, 'TI', [0.055 1.88], 'FA', [4 11], 'ES', 0.00218, ...
                           'nPart', nSlicesB1 * [partialFourierB1 - 0.5, 0.5]);
-[S1, infoB1] = atr.read_image('sub-01_flip-1_inv-1_part-mag_TB1SRGE.nii.gz');
-S2           = atr.read_image('sub-01_flip-2_inv-2_part-mag_TB1SRGE.nii.gz');
-[B1, headB1] = atr.sa2rage_b1(S1, S2, sequenceB1, 'ScannerUNI', atr.read_image('sub-01_UNI_TB1SRGE.nii.gz'));
-atr.write_image('out/sa2rage_B1.nii', single(B1), infoB1);
-atr.write_image('out/sa2rage_head.nii', single(headB1), infoB1);
-atr.write_image('out/sa2rage_inv2.nii', single(S2), infoB1);
+[S1, infoB1] = atr.io.read_image('sub-01_flip-1_inv-1_part-mag_TB1SRGE.nii.gz');
+S2           = atr.io.read_image('sub-01_flip-2_inv-2_part-mag_TB1SRGE.nii.gz');
+[B1, headB1] = atr.b1.sa2rage(S1, S2, sequenceB1, 'ScannerUNI', atr.io.read_image('sub-01_UNI_TB1SRGE.nii.gz'));
+atr.io.write_image('out/sa2rage_B1.nii', single(B1), infoB1);
+atr.io.write_image('out/sa2rage_head.nii', single(headB1), infoB1);
+atr.io.write_image('out/sa2rage_inv2.nii', single(S2), infoB1);
 
 % onto the grid of the MP2RAGE series (rigid, SPM), then R1 with B1+
-[I2, info] = atr.read_image('sub-01_inv-2_part-mag_MP2RAGE.nii.gz');
-atr.write_image('out/mp2rage_inv2.nii', single(I2), info);
-[B1, valid] = atr.b1_to_target('out/mp2rage_inv2.nii', 'out/sa2rage_inv2.nii', ...
-                               'out/sa2rage_B1.nii', 'out/sa2rage_head.nii');
-atr.write_image('out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', single(B1 .* valid), info);
+[I2, info] = atr.io.read_image('sub-01_inv-2_part-mag_MP2RAGE.nii.gz');
+atr.io.write_image('out/mp2rage_inv2.nii', single(I2), info);
+B1Source    = struct('magnitude', 'out/sa2rage_inv2.nii', 'B1', 'out/sa2rage_B1.nii', 'head', 'out/sa2rage_head.nii');
+[B1, valid] = atr.b1.to_target('out/mp2rage_inv2.nii', B1Source);
+atr.io.write_image('out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', single(B1 .* valid), info);
 atr.r1_map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', sequence, 'out/sub-01', ...
     'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz');
 ```
@@ -146,7 +149,7 @@ B1+ (0 in the map) use B1+ = 1.
 
 ### The eta(R1) line
 
-`atr.eta_line()` returns the line calibrated in the companion paper: eta = 1.020 - 0.202 R1 between R1 = 0.05 and
+`atr.eta.make_line()` returns the line calibrated in the companion paper: eta = 1.020 - 0.202 R1 between R1 = 0.05 and
 2 s^-1, constant outside, pooled over three subjects. It holds for that set-up: 3 T, the adiabatic inversion pulse
 and readout of the Siemens MP2RAGE product sequence. With another inversion pulse, field strength or amount of
 magnetisation transfer in the readout, give your own line (below).
@@ -156,7 +159,7 @@ With `'Eta'`, R1 and eta are solved together in every voxel, with or without a B
 ```matlab
 atr.r1_map('sub-01_inv-1_part-mag_MP2RAGE.nii.gz', 'sub-01_inv-2_part-mag_MP2RAGE.nii.gz', sequence, 'out/sub-01', ...
     'ScannerUNI', 'sub-01_UNIT1.nii.gz', 'B1', 'out/sub-01_desc-B1inMP2RAGE_TB1map.nii.gz', ...
-    'Eta', atr.eta_line());
+    'Eta', atr.eta.make_line());
 ```
 
 This writes `out/sub-01_desc-ATR1DEtaR1_R1map.nii.gz` and the eta used per voxel, `..._desc-ATR1DEtaR1_eta.nii.gz`
@@ -165,14 +168,14 @@ This writes `out/sub-01_desc-ATR1DEtaR1_R1map.nii.gz` and the eta used per voxel
 An own line is given by its values at two R1 values or by its coefficients:
 
 ```matlab
-etaLine = atr.eta_line('Anchors', {[0.3 1.1], [0.96 0.80]});     % eta 0.96 at R1 = 0.3 s^-1, 0.80 at 1.1 s^-1
-etaLine = atr.eta_line('Coefficients', [1.02 -0.20]);           % intercept, slope [s]
+etaLine = atr.eta.make_line('Anchors', {[0.3 1.1], [0.96 0.80]});     % eta 0.96 at R1 = 0.3 s^-1, 0.80 at 1.1 s^-1
+etaLine = atr.eta.make_line('Coefficients', [1.02 -0.20]);           % intercept, slope [s]
 etaLine.eta([0.3 0.7 1.1])                                      % eta of CSF, GM, WM
 ```
 
 To calibrate the line, scan one subject with two or more protocols that differ in their sensitivity to eta (TI,
 flip angles or TR), each with its tissue maps and B1+ map in its own grid (as `atr.run_bids` writes them).
-`atr.calibrate_eta` finds, for CSF, GM and WM, the constant eta at which the protocols give the same R1, and fits
+`atr.eta.calibrate` finds, for CSF, GM and WM, the constant eta at which the protocols give the same R1, and fits
 the line through these three anchors:
 
 ```matlab
@@ -191,7 +194,7 @@ for iProtocol = 1:numel(protocolNames)
         'CSF',  [derivative '_label-CSF_probseg.nii.gz'], ...
         'B1',   [derivative '_desc-B1inMP2RAGE_TB1map.nii.gz']);
 end
-[anchors, etaLine] = atr.calibrate_eta(series);     % anchors: R1 and eta per tissue, with leave-one-protocol-out ranges
+[anchors, etaLine] = atr.eta.calibrate(series);     % anchors: R1 and eta per tissue, with leave-one-protocol-out ranges
 atr.r1_map(..., 'Eta', etaLine);
 ```
 
@@ -200,47 +203,46 @@ With several subjects, pool their anchors and fit one line, as in the paper:
 ```matlab
 pooled       = [anchors1; anchors2; anchors3];
 coefficients = polyfit(pooled.R1, pooled.eta, 1);
-etaLine         = atr.eta_line('Coefficients', [coefficients(2) coefficients(1)]);
+etaLine         = atr.eta.make_line('Coefficients', [coefficients(2) coefficients(1)]);
 ```
 
 ### A whole BIDS data set
 
 Complex MP2RAGE in `anat/` and Sa2RAGE as `fmap/*_flip-1_inv-1_TB1SRGE` and `*_flip-2_inv-2_TB1SRGE`, as in the
 data set of the papers (per session the Sa2RAGE without an acq label, or else `acq-post`; option `'Sa2RAGEAcq'`).
-`atr.run_bids` takes the sequence parameters from the sidecars, so they must hold the fields `atr.recon_mp2rage` writes
-(`RepetitionTimePreparation`, `InversionTime`, `FlipAngle`, `RepetitionTimeExcitation`, `AcquisitionMatrix`,
-`PartialFourier`):
+`atr.run_bids` takes the sequence parameters from the sidecars, so they must hold the fields
+`atr.recon.reconstruct` writes (`RepetitionTimePreparation`, `InversionTime`, `FlipAngle`,
+`RepetitionTimeExcitation`, `AcquisitionMatrix`, `PartialFourier`):
 
 ```matlab
 atr.run_bids('/data/my-bids-dataset');   % writes derivatives/atr-toolbox
 ```
 
 `atr.run_bids` does all of the above per series, and also segments the R1 map (SPM) and NLM-filters the maps.
-The building blocks (`atr.contrasts`, `atr.lookup`, `atr.head_mask`, ...) also work on arrays in memory; see their
-help text.
+The building blocks (`atr.model.contrasts`, `atr.lookup`, `atr.tissue.head_mask`, ...) also work on arrays in
+memory; see their help text.
 
-## Functions
+## Modules
 
-| Function | Purpose |
-|---|---|
-| `atr.sequence` | sequence parameters from the BIDS sidecars (or a struct) |
-| `atr.signal` | closed-form MP2RAGE signals (Sa2RAGE: saturation instead of inversion) |
-| `atr.contrasts` | UNI, DSR and ATR from complex images or from the scanner's UNI |
-| `atr.lookup_table` | look-up table with the valid branches |
-| `atr.lookup` | R1 from the contrasts: UNI 1D, weighted 2D, ATR 1D; B1+; constant eta or eta(R1) |
-| `atr.eta_line` | the eta(R1) line: calibrated default or own anchors |
-| `atr.calibrate_eta` | the eta(R1) line from two or more protocols of one subject (anchors in CSF, GM and WM) |
-| `atr.head_mask` | head mask from the signal power |
-| `atr.sa2rage_b1` | relative B1+ from a Sa2RAGE acquisition |
-| `atr.b1_to_target` | B1+ map registered and resampled to an MP2RAGE series (SPM) |
-| `atr.segment_r1` | GM, WM and CSF maps from an R1 map (SPM) |
-| `atr.nlm_filter`, `atr.nlm_match` | NLM filter of an R1 map, and the strength that gives a chosen WM noise |
-| `atr.read_image`, `atr.write_image` | NIfTI with scaling; float32 output with the input geometry |
-| `atr.bids`, `atr.r1_map`, `atr.run_bids` | file-level entry points |
-| `atr.recon_mp2rage` | optional: complex reconstruction with retroMoCoBox (`recon_patch/`, GPL-3) |
-| `atr.version` | toolbox version, written to every derivative's JSON |
+The toolbox is a package `+atr` with eight topic modules (classes of static methods) and three entry points.
 
-Every function has help text with the syntax, the options and an example: `help atr.lookup`.
+| Module | Functions | Purpose |
+|---|---|---|
+| `atr.model` | `sequence`, `signal`, `contrasts`, `lookup_table` | the MP2RAGE signal model: sequence parameters from the BIDS sidecars (or a struct), closed-form signals (Sa2RAGE: saturation instead of inversion), UNI, DSR and ATR, look-up tables with their valid branches |
+| `atr.lookup` | (a function) | R1 from the contrasts: UNI 1D, weighted 2D, ATR 1D; B1+; constant eta or eta(R1) |
+| `atr.eta` | `make_line`, `calibrate` | the eta(R1) line: calibrated default or own anchors, and its calibration from two or more protocols |
+| `atr.b1` | `sa2rage`, `to_target` | relative B1+ from a Sa2RAGE acquisition, and its rigid registration to an MP2RAGE series (SPM) |
+| `atr.tissue` | `head_mask`, `segment` | head mask from the signal power; GM, WM and CSF maps from an R1 map (SPM) |
+| `atr.nlm` | `denoise`, `match_kappa` | NLM filter of an R1 map (CPU or Apple GPU), and the strength that gives a chosen WM noise |
+| `atr.io` | `read_image`, `write_image`, `find_series` | NIfTI with scaling; float32 output with the input geometry; the series of a BIDS data set |
+| `atr.recon` | `reconstruct`, `read_header` | optional: complex reconstruction with retroMoCoBox (`recon_patch/`, GPL-3), and the geometry and sidecars from the header |
+| `atr.r1_map`, `atr.run_bids` | | file-level entry points: one series, a whole BIDS data set |
+| `atr.version` | | toolbox version, written to every derivative's JSON |
+
+Every function has help text with the syntax, the options and an example, e.g. `help atr.lookup` or
+`help atr.model.signal`; `help atr.model` lists the functions of a module. Version 2.0.0 moved the functions of
+1.0.x into these modules (for example `atr.signal` is now `atr.model.signal`, `atr.eta_line` is
+`atr.eta.make_line` and `atr.recon_mp2rage` is `atr.recon.reconstruct`); the results are unchanged.
 
 ## Derivatives
 

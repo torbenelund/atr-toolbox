@@ -1,11 +1,14 @@
 function build_metal()
 %BUILD_METAL Compile the optional Apple-GPU (Metal) MEX files (macOS on Apple Silicon).
-%   build_metal() compiles nlm_c1_metal.mm (NLM filter) and nufft_adj_grid_metal.mm (gridding of the motion-correcting
-%   NUFFT in the reconstruction) into MEX files in this folder. The Metal kernel is compiled at run time
-%   from a source string, so only Xcode's command-line tools (clang) and the Metal and Foundation frameworks are
-%   needed. Afterwards atr.nlm_filter(..., 'Backend', 'metal') and atr.recon_mp2rage(..., 'Metal', true) use them.
+%   build_metal()
 %
-%   See also atr.nlm_filter, atr.recon_mp2rage, atr_setup.
+%   Compiles nlm_c1_metal.mm (NLM filter) and nufft_adj_grid_metal.mm (gridding of the motion-correcting NUFFT in
+%   the reconstruction) into MEX files in metal/. The Metal kernels are compiled at run time from source strings,
+%   so only Xcode's command-line tools (clang) and the Metal and Foundation frameworks are needed. No inputs or
+%   outputs. Afterwards atr.nlm.denoise(..., 'Backend', 'metal') and atr.recon.reconstruct(..., 'Metal', true)
+%   use them.
+%
+%   See also atr.nlm.denoise, atr.recon.reconstruct, atr_setup.
 
 % Torben Ellegaard Lund
 % Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.

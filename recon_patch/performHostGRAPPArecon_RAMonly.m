@@ -188,7 +188,7 @@ startX = squeeze(find(allData(1,1,:,1,1,1,1,1,1,1),1,'first'));
 [spMat_src, spMat_targ] = GrappaReco3D_arb_idx([npe1,npe2,nc],grapKernel,[Ax 1],[startX 1]);
 
 
-% ATR PATCH (threads): with getappdata(groot, 'atrGrappaThreads') true (set by atr.recon_mp2rage), run the slice loop on the
+% ATR PATCH (threads): with getappdata(groot, 'atrGrappaThreads') true (set by atr.recon.reconstruct), run the slice loop on the
 % thread-based backgroundPool. Process workers each receive a copy of allData and return their slices of
 % grappaRecon_1DFFT (about 13 GB each way at 0.6 mm), which took most of the GRAPPA time; thread workers share them.
 if isappdata(groot, 'atrGrappaThreads') && getappdata(groot, 'atrGrappaThreads')
@@ -196,7 +196,7 @@ if isappdata(groot, 'atrGrappaThreads') && getappdata(groot, 'atrGrappaThreads')
 else
     atrPool = gcp;
 end
-% ATR PATCH (solver): getappdata(groot, 'atrGrappaSolve') (set by atr.recon_mp2rage) = 'normal' solves the GRAPPA weights
+% ATR PATCH (solver): getappdata(groot, 'atrGrappaSolve') (set by atr.recon.reconstruct) = 'normal' solves the GRAPPA weights
 % with the normal equations in double, 'pinv' (retroMoCoBox, the default here) with the pseudo-inverse.
 atrSolve = 'pinv';
 if isappdata(groot, 'atrGrappaSolve')

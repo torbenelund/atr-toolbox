@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this toolbox, please cite the archived release below and the paper(s) whose method you use."
 title: "atr-toolbox: MP2RAGE R1 mapping with the arctan-ratio contrast, B1+ correction and eta(R1)"
 type: software
-version: 1.0.1
+version: 2.0.0
 license: MIT
 authors:
   - family-names: Lund

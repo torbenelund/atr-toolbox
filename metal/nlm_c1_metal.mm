@@ -1,7 +1,7 @@
 /*
  * nlm_c1_metal.mm - sigma-normalised non-local means with centre weight 1 on the Apple GPU (Metal MEX)
  *
- * GPU version of the CPU filter in atr.nlm_filter (same operations, single precision):
+ * GPU version of the CPU filter in atr.nlm.denoise (same operations, single precision):
  *   for each neighbour offset d in the search window (2 sR + 1)^3 without the centre,
  *     D = patch mean over 3^3 of (R_i - R_j)^2 / (S_i^2 + S_j^2),
  *     w = exp(-max(D - 1, 0) / h^2)      (a NaN D gives w = 1, as MATLAB's max ignores NaN),
@@ -14,7 +14,7 @@
  *   [out, tim] = nlm_c1_metal(R, S, h, searchRadius [, mask])   mask uint8: neighbours with 0 get weight 0
  * R, S 3-D, same size, double or single; out single. tim = [t_in t_gpu t_out t_total] seconds.
  *
- * Build: metal/build_metal.m; used by atr.nlm_filter(..., 'Backend', 'metal')
+ * Build: metal/build_metal.m; used by atr.nlm.denoise(..., 'Backend', 'metal')
  *
  * Torben Ellegaard Lund
  * Copyright (C) 2026 Torben Ellegaard Lund. MIT licence, see LICENSE.
