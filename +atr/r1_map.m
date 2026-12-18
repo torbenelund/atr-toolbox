@@ -129,7 +129,7 @@ if ~isempty(outOfRange)
 end
 end
 
-% =====================================================================================================================
+% --- local functions ---
 
 function volumeData = to_volume(values, headVoxels, head)
 % Head-voxel values in a single-precision volume, 0 elsewhere.

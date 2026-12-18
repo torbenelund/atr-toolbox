@@ -274,7 +274,7 @@ classdef recon
     end
 end
 
-% =====================================================================================================================
+% --- local functions ---
 
 function sidecar = bids_sidecar(header, inversion, kind, version, fatNavResolution)
 % BIDS sidecar of one inversion from the twix header: seconds and degrees, header facts, reconstruction.

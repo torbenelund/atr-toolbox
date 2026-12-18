@@ -146,7 +146,7 @@ for iMethod = 1:nMethods
 end
 end
 
-% =====================================================================================================================
+% --- local functions ---
 
 function R1Methods = lookup_b1(contrasts, sequence, etaValue, iLower, wUpper, options)
 % Look-ups with flip angles scaled by B1+: each voxel uses the tables of its two neighbouring B1+ grid points.
